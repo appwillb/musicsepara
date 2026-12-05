@@ -417,7 +417,7 @@
       try {
         const res = await fetch('/api/stageprompter/fetch-lyrics', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ track, artist, source })
         });
         const data = await res.json();
@@ -434,7 +434,7 @@
       try {
         const res = await fetch('/api/stageprompter/fetch-lyrics', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ url })
         });
         const data = await res.json();
@@ -496,17 +496,32 @@
       return { ok: true };
     },
 
-    // 7. PRESENTATION (SEGUNDA TELA / TELÃO)
+    // 7. PRESENTATION (SEGUNDA TELA / MONITOR HDMI / CHROMECAST)
     startPresentation: async () => {
       try {
         if (presentationWindow && !presentationWindow.closed) {
           presentationWindow.focus();
           return { ok: true };
         }
-        const width = 1280;
-        const height = 720;
-        const left = (screen.width - width) / 2;
-        const top = (screen.height - height) / 2;
+        let left = (screen.width - 1280) / 2;
+        let top = (screen.height - 720) / 2;
+        let width = 1280;
+        let height = 720;
+
+        // Auto-detect 2nd HDMI Monitor via Multi-Screen Window Placement API (Chrome/Edge)
+        try {
+          if (typeof window.getScreenDetails === 'function') {
+            const details = await window.getScreenDetails();
+            const ext = details.screens.find(s => !s.isPrimary) || details.screens.find(s => s !== details.currentScreen);
+            if (ext) {
+              left = ext.availLeft;
+              top = ext.availTop;
+              width = ext.availWidth;
+              height = ext.availHeight;
+            }
+          }
+        } catch (e) {}
+
         presentationWindow = window.open(
           '/stageprompter/presentation',
           'StagePrompterPresentationWindow',
@@ -514,6 +529,12 @@
         );
         if (presentationWindow) {
           presentationWindow.focus();
+          // Immediately push latest state once popup loads
+          setTimeout(() => {
+            if (lastBroadcastState && presentationWindow && !presentationWindow.closed) {
+              try { presentationWindow.postMessage({ __spPreviewState: lastBroadcastState }, '*'); } catch (e) {}
+            }
+          }, 700);
           const checkClosed = setInterval(() => {
             if (presentationWindow.closed) {
               clearInterval(checkClosed);
@@ -523,9 +544,27 @@
           }, 1000);
           return { ok: true };
         }
-        return { ok: false, error: 'Popup bloqueado pelo navegador. Permita popups para abrir a segunda tela.' };
+        return { ok: false, error: 'Popup bloqueado pelo navegador. Permita popups para abrir no 2º monitor.' };
       } catch (err) {
         return { ok: false, error: err.message };
+      }
+    },
+
+    startNativeCast: async () => {
+      if (typeof window.PresentationRequest === 'undefined') {
+        return { ok: false, error: 'Seu navegador não suporta transmissão direta (use Chrome no Android/PC ou o Modo Espelhamento Limpo).' };
+      }
+      try {
+        const req = new window.PresentationRequest([window.location.origin + '/stageprompter/presentation']);
+        const conn = await req.start();
+        window.__tmCastConnection = conn;
+        if (lastBroadcastState) {
+          try { conn.send(JSON.stringify({ type: 'update', state: lastBroadcastState })); } catch (e) {}
+        }
+        conn.onclose = () => { window.__tmCastConnection = null; };
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err && err.name === 'AbortError' ? 'Transmissão cancelada.' : (err.message || 'Nenhuma tela Cast encontrada na rede.') };
       }
     },
 

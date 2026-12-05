@@ -17,7 +17,7 @@
   <link rel="icon" href="favicon.ico">
   <title>tunemusic • Teleprompter de Show & Áudio Studio</title>
   <link rel="stylesheet" href="fonts/fonts.css">
-  <link rel="stylesheet" href="styles.css?v=20261205-2">
+  <link rel="stylesheet" href="styles.css?v=20261205-3">
 </head>
 <body>
 
@@ -1498,7 +1498,7 @@
     </div>
   </div>
 
-  <script src="stageprompter_api.js?v=20261205-2"></script>
+  <script src="stageprompter_api.js?v=20261205-3"></script>
   <script src="renderer.js"></script>
   <script src="vocal_remover.js"></script>
 
@@ -1922,10 +1922,21 @@
     <div class="tv-cast-dialog">
       <div class="tv-cast-header">
         <div>
-          <h3 class="tv-cast-title">📺 Conectar TV / Telão Sem Fio</h3>
-          <p class="tv-cast-sub">Controle o telão direto do celular em qualquer Smart TV, Fire TV ou notebook.</p>
+          <h3 class="tv-cast-title">📺 Monitor HDMI, Espelhamento & Smart TV</h3>
+          <p class="tv-cast-sub">Escolha como deseja enviar o Telão para o monitor de palco ou TV.</p>
         </div>
         <button type="button" class="tv-cast-close" onclick="closeTvCastModal();" aria-label="Fechar">✕</button>
+      </div>
+
+      <!-- OPÇÕES PARA MONITOR HDMI / ESPELHAMENTO / CHROMECAST (SEM NAVEGADOR NA TV) -->
+      <div class="tv-cast-section">
+        <div class="tv-cast-section-title">🖥️ Para Monitor HDMI / Retorno de Palco / Espelhamento:</div>
+        <div class="tv-cast-quick-row" style="flex-direction: column;">
+          <button type="button" class="tv-cast-primary-btn" onclick="openHdmiSecondMonitor();" style="width:100%;">🖥️ Abrir no 2º Monitor HDMI (PC / Notebook)</button>
+          <button type="button" class="tv-cast-outline-btn" onclick="toggleCleanMirrorMode();" style="width:100%;">📱 Modo Tela Limpa (Espelhar Cabo HDMI / Smart View / AirPlay)</button>
+          <button type="button" class="tv-cast-outline-btn" onclick="triggerNativeCast();" style="width:100%;">📡 Transmitir Chromecast / Google Cast</button>
+        </div>
+        <div id="monitorCastFeedback" class="tv-cast-feedback"></div>
       </div>
 
       <!-- Status ativo (visível quando conectado a uma sala) -->
@@ -2180,6 +2191,64 @@
         const urlInput = document.getElementById('tvCastUrlInput');
         const target = (urlInput && urlInput.value) ? urlInput.value : '/tv';
         window.open(target, '_blank');
+      };
+
+      // Monitor HDMI / Native Cast / Clean Mirror Mode (for monitors without a browser)
+      window.openHdmiSecondMonitor = async function() {
+        const fb = document.getElementById('monitorCastFeedback');
+        if (window.api && typeof window.api.startPresentation === 'function') {
+          const res = await window.api.startPresentation();
+          if (fb) {
+            fb.style.color = res && res.ok ? '#10b981' : '#f87171';
+            fb.textContent = res && res.ok
+              ? '✅ Telão aberto! Arraste para o monitor HDMI e dê duplo clique para Tela Cheia.'
+              : ((res && res.error) || 'Permita popups para abrir no 2º monitor.');
+          }
+          if (res && res.ok) closeTvCastModal();
+        } else {
+          window.open('/presentation', '_blank');
+          closeTvCastModal();
+        }
+      };
+
+      window.triggerNativeCast = async function() {
+        const fb = document.getElementById('monitorCastFeedback');
+        if (!window.api || typeof window.api.startNativeCast !== 'function') {
+          if (fb) { fb.style.color = '#f59e0b'; fb.textContent = 'Use Chrome no Android/PC ou o Modo Tela Limpa.'; }
+          return;
+        }
+        const res = await window.api.startNativeCast();
+        if (fb) {
+          fb.style.color = res && res.ok ? '#10b981' : '#f59e0b';
+          fb.textContent = res && res.ok ? '✅ Transmitindo para tela externa!' : (res.error || 'Nenhuma tela Cast encontrada.');
+        }
+      };
+
+      window.toggleCleanMirrorMode = function() {
+        const active = document.body.classList.toggle('clean-mirror-mode');
+        closeTvCastModal();
+        if (active) {
+          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(() => {});
+          }
+          let exitBtn = document.getElementById('cleanMirrorExitBtn');
+          if (!exitBtn) {
+            exitBtn = document.createElement('button');
+            exitBtn.id = 'cleanMirrorExitBtn';
+            exitBtn.type = 'button';
+            exitBtn.className = 'clean-mirror-exit-btn';
+            exitBtn.textContent = '✕ Sair Tela Limpa';
+            exitBtn.onclick = () => window.toggleCleanMirrorMode();
+            document.body.appendChild(exitBtn);
+          }
+          exitBtn.classList.remove('hidden');
+        } else {
+          if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          }
+          const exitBtn = document.getElementById('cleanMirrorExitBtn');
+          if (exitBtn) exitBtn.classList.add('hidden');
+        }
       };
 
       // Mobile stage bar navigation
