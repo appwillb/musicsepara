@@ -1,5 +1,5 @@
 // tunemusic Pro Lightweight PWA Service Worker
-const CACHE_NAME = 'tunemusic-pro-v3';
+const CACHE_NAME = 'tunemusic-pro-v4';
 const PRECACHE_ASSETS = [
   '/stageprompter/LOGO_SYMBOL.png',
   '/stageprompter/LOGO_ICON.png',
