@@ -17,7 +17,7 @@
   <link rel="icon" href="favicon.ico">
   <title>tunemusic • Teleprompter de Show & Áudio Studio</title>
   <link rel="stylesheet" href="fonts/fonts.css">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261205-2">
 </head>
 <body>
 
@@ -362,6 +362,23 @@
         <!-- Edit Mode: Textarea to paste -->
         <div id="repEditMode" class="hidden rep-edit-mode">
           <p class="rep-edit-hint">Digite <strong>uma música por linha</strong>, separando o nome da música e o cantor com um traço (ex.: <strong>Evidências - Chitãozinho e Xororó</strong>).<br>Cada cartão é um bloco do show. Para criar a próxima parte, clique em <strong>+ Bloco</strong>.</p>
+          <div id="repSongColorBar" class="rep-song-color-bar">
+            <span class="rsc-label">🎨 Cor da música selecionada:</span>
+            <div class="rsc-swatches">
+              <button type="button" class="rsc-dot" data-color="#FFFFFF" style="background:#FFFFFF" title="Branco (Padrão)" onmousedown="event.preventDefault();" onclick="paintSelectedRepertoireSong('#FFFFFF');"></button>
+              <button type="button" class="rsc-dot" data-color="#FFD400" style="background:#FFD400" title="Amarelo" onmousedown="event.preventDefault();" onclick="paintSelectedRepertoireSong('#FFD400');"></button>
+              <button type="button" class="rsc-dot" data-color="#00F0FF" style="background:#00F0FF" title="Ciano Neon" onmousedown="event.preventDefault();" onclick="paintSelectedRepertoireSong('#00F0FF');"></button>
+              <button type="button" class="rsc-dot" data-color="#1DB954" style="background:#1DB954" title="Verde" onmousedown="event.preventDefault();" onclick="paintSelectedRepertoireSong('#1DB954');"></button>
+              <button type="button" class="rsc-dot" data-color="#FF8A3D" style="background:#FF8A3D" title="Laranja" onmousedown="event.preventDefault();" onclick="paintSelectedRepertoireSong('#FF8A3D');"></button>
+              <button type="button" class="rsc-dot" data-color="#FF5CA8" style="background:#FF5CA8" title="Rosa" onmousedown="event.preventDefault();" onclick="paintSelectedRepertoireSong('#FF5CA8');"></button>
+              <button type="button" class="rsc-dot" data-color="#FF3B30" style="background:#FF3B30" title="Vermelho" onmousedown="event.preventDefault();" onclick="paintSelectedRepertoireSong('#FF3B30');"></button>
+              <label class="color-picker-pill" title="Escolher outra cor para esta música">
+                <input type="color" id="repSongCustomColor" value="#FFD400" oninput="paintSelectedRepertoireSong(this.value);">
+                <span>+ Cor</span>
+              </label>
+            </div>
+            <span id="repSongColorStatus" class="rsc-status">Selecione uma música no bloco e clique numa cor</span>
+          </div>
           <div id="repBlocksEditor" class="rep-blocks-editor"></div>
           <div class="rep-edit-actions">
             <button id="repAddEditorBlockBtn" class="rep-add-btn" style="margin-right: auto;">+ Bloco</button>
@@ -1481,7 +1498,7 @@
     </div>
   </div>
 
-  <script src="stageprompter_api.js"></script>
+  <script src="stageprompter_api.js?v=20261205-2"></script>
   <script src="renderer.js"></script>
   <script src="vocal_remover.js"></script>
 
@@ -1956,6 +1973,30 @@
     </div>
   </div>
 
+  <!-- BARRA DE NAVEGAÇÃO INFERIOR PARA CELULAR (ESTILO APP NATIVO) -->
+  <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Navegação Mobile">
+    <button type="button" class="mbn-item active" data-screen="homeScreen" onclick="showScreen('homeScreen');">
+      <span class="mbn-ico">🏠</span>
+      <span class="mbn-txt">Início</span>
+    </button>
+    <button type="button" class="mbn-item" data-screen="repertoireScreen" onclick="showScreen('repertoireScreen');">
+      <span class="mbn-ico">📋</span>
+      <span class="mbn-txt">Shows</span>
+    </button>
+    <button type="button" class="mbn-item" data-screen="liveShowScreen" onclick="if(typeof openLiveShowPicker==='function')openLiveShowPicker();else showScreen('liveShowScreen');">
+      <span class="mbn-ico">▶️</span>
+      <span class="mbn-txt">Ao Vivo</span>
+    </button>
+    <button type="button" class="mbn-item" data-screen="colors" onclick="openDisplaySettingsModal();">
+      <span class="mbn-ico">🎨</span>
+      <span class="mbn-txt">Cores</span>
+    </button>
+    <button type="button" class="mbn-item" data-screen="tv" onclick="openTvCastModal();">
+      <span class="mbn-ico">📺</span>
+      <span class="mbn-txt">TV</span>
+    </button>
+  </nav>
+
   <!-- BARRA FLUTUANTE DE PALCO PARA CELULAR (EXIBIDA EM TELAS PEQUENAS NA TELA DE LETRAS) -->
   <div id="mobileStageBar" class="mobile-stage-bar hidden">
     <button type="button" class="msb-btn msb-prev" onclick="mobileStageNav('ArrowUp');" title="Verso Anterior">▲ Ant.</button>
@@ -2241,19 +2282,171 @@
         }
       } catch (e) {}
 
-      // Toggle mobile stage bar visibility when lyricsScreen is active
+      // Toggle mobile stage bar & bottom nav visibility
       function syncMobileStageBar() {
         const bar = document.getElementById('mobileStageBar');
+        const bottomNav = document.getElementById('mobileBottomNav');
         const lyricsScreen = document.getElementById('lyricsScreen');
-        if (!bar || !lyricsScreen) return;
-        const isLyricsActive = lyricsScreen.classList.contains('active');
-        bar.classList.toggle('hidden', !isLyricsActive);
+        const isLyricsActive = !!(lyricsScreen && lyricsScreen.classList.contains('active'));
+        if (bar) bar.classList.toggle('hidden', !isLyricsActive);
+        if (bottomNav) bottomNav.classList.toggle('hidden', isLyricsActive);
+
+        // Highlight active tab in bottom nav
+        if (bottomNav) {
+          const activeScreen = document.querySelector('.screen.active');
+          const activeId = activeScreen ? activeScreen.id : 'homeScreen';
+          bottomNav.querySelectorAll('.mbn-item').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.screen === activeId);
+          });
+        }
       }
-      const lyricsEl = document.getElementById('lyricsScreen');
-      if (lyricsEl && typeof MutationObserver !== 'undefined') {
-        new MutationObserver(syncMobileStageBar).observe(lyricsEl, { attributes: true, attributeFilter: ['class'] });
-      }
+      document.querySelectorAll('.screen').forEach(el => {
+        if (typeof MutationObserver !== 'undefined') {
+          new MutationObserver(syncMobileStageBar).observe(el, { attributes: true, attributeFilter: ['class'] });
+        }
+      });
       syncMobileStageBar();
+
+      // =========================================================================
+      // INDIVIDUAL SONG COLORING (REPERTOIRE EDITOR + LIST + LIVE SHOW + TV)
+      // =========================================================================
+      const SONG_COLORS_KEY = 'tunemusic_song_colors_v1';
+      let lastFocusedRepTextarea = null;
+
+      function normalizeSongKey(raw) {
+        if (!raw) return '';
+        const cleaned = String(raw).replace(/^\d+[\.\)\-\s]+/, '').split(/\s+[-–—]\s+/)[0].trim();
+        return cleaned.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+      }
+
+      function loadSongColors() {
+        try {
+          const obj = JSON.parse(localStorage.getItem(SONG_COLORS_KEY) || '{}');
+          return (obj && typeof obj === 'object') ? obj : {};
+        } catch (e) { return {}; }
+      }
+
+      function saveSongColors(map) {
+        try { localStorage.setItem(SONG_COLORS_KEY, JSON.stringify(map)); } catch (e) {}
+        applySavedSongColorsToDOM();
+        if (typeof syncPresentation === 'function') {
+          try { syncPresentation(); } catch (e) {}
+        }
+      }
+
+      document.addEventListener('focusin', (e) => {
+        if (e.target && e.target.tagName === 'TEXTAREA' && e.target.closest('#repBlocksEditor')) {
+          lastFocusedRepTextarea = e.target;
+        }
+      });
+
+      window.paintSelectedRepertoireSong = function(color) {
+        const ta = (document.activeElement && document.activeElement.tagName === 'TEXTAREA' && document.activeElement.closest('#repBlocksEditor'))
+          ? document.activeElement
+          : lastFocusedRepTextarea;
+        const statusEl = document.getElementById('repSongColorStatus');
+        if (!ta) {
+          if (statusEl) {
+            statusEl.style.color = '#f59e0b';
+            statusEl.textContent = 'Clique em uma música dentro de um bloco primeiro!';
+          }
+          return;
+        }
+
+        const val = ta.value || '';
+        const start = ta.selectionStart || 0;
+        const end = ta.selectionEnd || start;
+        let lineStart = val.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
+        let lineEnd = val.indexOf('\n', end);
+        if (lineEnd === -1) lineEnd = val.length;
+
+        const selectedChunk = val.slice(lineStart, lineEnd);
+        const lines = selectedChunk.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        if (!lines.length) {
+          if (statusEl) {
+            statusEl.style.color = '#f59e0b';
+            statusEl.textContent = 'Linha vazia — clique sobre o nome de uma música.';
+          }
+          return;
+        }
+
+        const colors = loadSongColors();
+        const isReset = !color || color.toUpperCase() === '#FFFFFF';
+        for (const line of lines) {
+          const key = normalizeSongKey(line);
+          if (!key) continue;
+          if (isReset) delete colors[key];
+          else colors[key] = color;
+        }
+        saveSongColors(colors);
+
+        if (statusEl) {
+          statusEl.style.color = isReset ? '#ffffff' : color;
+          const label = lines.length === 1 ? `"${lines[0]}"` : `${lines.length} músicas`;
+          statusEl.textContent = isReset
+            ? `✅ Cor padrão restaurada em ${label}`
+            : `✅ ${label} pintada! (Salve a lista para ver no show e na TV)`;
+        }
+      };
+
+      const QUICK_SONG_COLORS = ['#FFFFFF', '#FFD400', '#00F0FF', '#1DB954', '#FF8A3D', '#FF5CA8', '#FF3B30'];
+
+      function applySavedSongColorsToDOM() {
+        const colors = loadSongColors();
+        const containers = [
+          document.getElementById('repertoireBlocksContainer'),
+          document.getElementById('liveBlocks')
+        ].filter(Boolean);
+
+        containers.forEach(container => {
+          const titleEls = container.querySelectorAll('.rep-song-track, .rep-track, .live-song-title, .live-song-name, .rep-item-title, .song-title');
+          titleEls.forEach(el => {
+            const key = normalizeSongKey(el.textContent);
+            const c = colors[key];
+            if (c) {
+              el.style.color = c;
+            } else if (el.dataset.tmColored) {
+              el.style.color = '';
+            }
+            el.dataset.tmColored = c ? '1' : '';
+
+            // Add 1-click color cycle dot on repertoire items
+            const row = el.closest('.rep-song-item, .rep-item, .live-song-btn, li');
+            if (row && !row.querySelector('.tm-song-color-btn')) {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'tm-song-color-btn';
+              btn.title = 'Mudar cor desta música';
+              btn.textContent = '🎨';
+              btn.style.background = c || 'rgba(255,255,255,0.12)';
+              btn.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                ev.preventDefault();
+                const curColors = loadSongColors();
+                const cur = (curColors[key] || '#FFFFFF').toUpperCase();
+                const idx = QUICK_SONG_COLORS.indexOf(cur);
+                const next = QUICK_SONG_COLORS[(idx + 1) % QUICK_SONG_COLORS.length];
+                if (next === '#FFFFFF') delete curColors[key];
+                else curColors[key] = next;
+                btn.style.background = next === '#FFFFFF' ? 'rgba(255,255,255,0.12)' : next;
+                saveSongColors(curColors);
+              });
+              row.appendChild(btn);
+            } else if (row) {
+              const btn = row.querySelector('.tm-song-color-btn');
+              if (btn) btn.style.background = c || 'rgba(255,255,255,0.12)';
+            }
+          });
+        });
+      }
+
+      ['repertoireBlocksContainer', 'liveBlocks'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && typeof MutationObserver !== 'undefined') {
+          new MutationObserver(() => applySavedSongColorsToDOM()).observe(el, { childList: true, subtree: true });
+        }
+      });
+      setTimeout(applySavedSongColorsToDOM, 600);
 
       // Enter key inside TV code input
       const codeInput = document.getElementById('tvCastCodeInput');

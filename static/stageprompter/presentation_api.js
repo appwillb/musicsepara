@@ -51,6 +51,20 @@
     }
   });
 
+  function applySongColorsOnTv(songColors) {
+    if (!songColors || typeof songColors !== 'object') return;
+    const norm = (s) => String(s || '').replace(/^\d+[\.\)\-\s]+/, '').split(/\s+[-–—]\s+/)[0]
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    setTimeout(() => {
+      document.querySelectorAll('#stList .st-item, #lfTrack').forEach(el => {
+        const k = norm(el.textContent);
+        if (k && songColors[k]) {
+          el.style.color = songColors[k];
+        }
+      });
+    }, 40);
+  }
+
   function deliverState(state) {
     if (!state) return;
     hasReceivedLiveState = true;
@@ -66,6 +80,7 @@
     }
     if (updateCallback) {
       updateCallback(state);
+      if (state.__songColors) applySongColorsOnTv(state.__songColors);
     } else {
       pendingRemoteState = state;
     }

@@ -530,44 +530,53 @@
     },
 
     updatePresentation: (state) => {
+      // Attach custom per-song colors so TV / Telão renders colored song titles too
+      let enrichedState = state;
+      try {
+        const scRaw = localStorage.getItem('tunemusic_song_colors_v1');
+        if (scRaw && state && typeof state === 'object') {
+          enrichedState = Object.assign({}, state, { __songColors: JSON.parse(scRaw) });
+        }
+      } catch (e) {}
+
       // 1. Update Preview iframe if present
       const previewFrame = document.getElementById('telaoPreviewFrame');
       if (previewFrame && previewFrame.contentWindow) {
         try {
-          previewFrame.contentWindow.postMessage({ __spPreviewState: state }, '*');
+          previewFrame.contentWindow.postMessage({ __spPreviewState: enrichedState }, '*');
         } catch (e) {}
       }
       const opFrame = document.getElementById('msgOperatorFrame');
       if (opFrame && opFrame.contentWindow) {
         try {
-          opFrame.contentWindow.postMessage({ __spPreviewState: state }, '*');
+          opFrame.contentWindow.postMessage({ __spPreviewState: enrichedState }, '*');
         } catch (e) {}
       }
 
       // 2. Update external presentation window if open
       if (presentationWindow && !presentationWindow.closed) {
         try {
-          presentationWindow.postMessage({ __spPreviewState: state }, '*');
+          presentationWindow.postMessage({ __spPreviewState: enrichedState }, '*');
         } catch (e) {}
       }
 
       // 3. BroadcastChannel cross-tab
       if (syncChannel) {
         try {
-          syncChannel.postMessage({ type: 'update', state: state });
+          syncChannel.postMessage({ type: 'update', state: enrichedState });
         } catch (e) {}
       }
 
       // 4. LocalStorage fallback
       try {
-        localStorage.setItem('__sp_presentation_state', JSON.stringify(state));
+        localStorage.setItem('__sp_presentation_state', JSON.stringify(enrichedState));
       } catch (e) {}
 
       // 5. Remote TV Stage Cast (WebSocket)
-      lastBroadcastState = state;
+      lastBroadcastState = enrichedState;
       if (tvCastSocket && tvCastSocket.readyState === WebSocket.OPEN) {
         try {
-          tvCastSocket.send(JSON.stringify({ type: 'update', state: state }));
+          tvCastSocket.send(JSON.stringify({ type: 'update', state: enrichedState }));
         } catch (e) {}
       }
     },
