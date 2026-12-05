@@ -2,7 +2,13 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#090b10">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="tunemusic Pro">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/stageprompter/LOGO_ICON.png">
   <script>
     if (window.location.protocol.startsWith('http') && !window.location.pathname.startsWith('/stageprompter/')) {
       document.write('<base href="/stageprompter/">');
@@ -44,6 +50,9 @@
         </div>
 
         <div class="topbar-right">
+          <button type="button" id="tvCastTopBtn" class="topbar-action-btn btn-topbar-tvcast" onclick="openTvCastModal();" title="Espelhar Telão em Smart TV / Celular sem cabo">
+            <span>📺</span> <span id="tvCastTopLabel">Conectar TV</span>
+          </button>
           <button type="button" class="topbar-action-btn btn-topbar-hdmi" onclick="if(window.api && window.api.startPresentation) window.api.startPresentation(); else window.open('/presentation', '_blank');" title="Conectar Telão de Palco via HDMI / Segunda Tela">
             <span>🖥️</span> <span>Telão HDMI</span>
           </button>
@@ -1874,6 +1883,303 @@
 
       // Check license on startup
       window.checkLicenseState();
+    })();
+  </script>
+
+  <!-- =========================================================================
+       MODAL CONECTAR TV (STAGE CAST SEM FIO: CELULAR -> SMART TV / TELÃO)
+       ========================================================================= -->
+  <div id="tvCastModal" class="tv-cast-modal hidden" onclick="if(event.target === this) closeTvCastModal();">
+    <div class="tv-cast-dialog">
+      <div class="tv-cast-header">
+        <div>
+          <h3 class="tv-cast-title">📺 Conectar TV / Telão Sem Fio</h3>
+          <p class="tv-cast-sub">Controle o telão direto do celular em qualquer Smart TV, Fire TV ou notebook.</p>
+        </div>
+        <button type="button" class="tv-cast-close" onclick="closeTvCastModal();" aria-label="Fechar">✕</button>
+      </div>
+
+      <!-- Status ativo (visível quando conectado a uma sala) -->
+      <div id="tvCastActiveBox" class="tv-cast-active-box hidden">
+        <div class="tv-cast-active-row">
+          <div>
+            <div class="tv-cast-active-label">SALA ATIVA NO TELÃO</div>
+            <div class="tv-cast-active-code" id="tvCastActiveCode">----</div>
+          </div>
+          <div class="tv-cast-active-pill" id="tvCastActivePill">
+            <span class="tv-dot"></span>
+            <span id="tvCastActiveCount">Aguardando TV...</span>
+          </div>
+        </div>
+        <div class="tv-cast-link-box">
+          <input type="text" id="tvCastUrlInput" readonly value="">
+          <button type="button" class="tv-cast-mini-btn" onclick="copyTvCastUrl();">📋 Copiar</button>
+          <button type="button" class="tv-cast-mini-btn tv-wa-btn" onclick="shareTvCastWhatsapp();">WhatsApp</button>
+        </div>
+        <div class="tv-cast-active-actions">
+          <button type="button" class="tv-cast-secondary-btn" onclick="openTvReceiverWindow();">🖥️ Abrir Telão Aqui</button>
+          <button type="button" class="tv-cast-danger-btn" onclick="disconnectTvCast();">Desconectar TV</button>
+        </div>
+      </div>
+
+      <!-- Opção 1: Digitar código que aparece na TV -->
+      <div class="tv-cast-section">
+        <div class="tv-cast-section-title">1. Já abriu a TV? Digite o código da tela:</div>
+        <p class="tv-cast-hint">Na Smart TV, acesse <strong id="tvCastPublicDomain">tunemuic.tech/tv</strong> para ver o código de 4 dígitos.</p>
+        <div class="tv-cast-input-row">
+          <input type="text" id="tvCastCodeInput" maxlength="8" placeholder="Ex: K7M4" autocomplete="off" autocapitalize="characters">
+          <button type="button" class="tv-cast-primary-btn" onclick="connectTvCastFromInput();">Conectar</button>
+        </div>
+        <div id="tvCastFeedback" class="tv-cast-feedback"></div>
+      </div>
+
+      <!-- Opção 2: Criar sala nova e enviar link para a TV -->
+      <div class="tv-cast-section">
+        <div class="tv-cast-section-title">2. Ou gere um link instantâneo para abrir na TV:</div>
+        <div class="tv-cast-quick-row">
+          <button type="button" class="tv-cast-outline-btn" onclick="createNewTvCastRoom();">✨ Gerar Nova Sala de TV</button>
+          <button type="button" id="pwaInstallBtn" class="tv-cast-outline-btn hidden" onclick="triggerPwaInstall();">📲 Instalar App no Celular</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BARRA FLUTUANTE DE PALCO PARA CELULAR (EXIBIDA EM TELAS PEQUENAS NA TELA DE LETRAS) -->
+  <div id="mobileStageBar" class="mobile-stage-bar hidden">
+    <button type="button" class="msb-btn msb-prev" onclick="mobileStageNav('ArrowUp');" title="Verso Anterior">▲ Anterior</button>
+    <button type="button" class="msb-btn msb-next" onclick="mobileStageNav('ArrowDown');" title="Próximo Verso">▼ Próximo</button>
+    <button type="button" class="msb-btn msb-tv" onclick="openTvCastModal();" title="Conectar TV">📺 TV</button>
+    <button type="button" class="msb-btn msb-msg" onclick="showScreen('messagesScreen');" title="Avisos no Telão">💬</button>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STAGE CAST CONTROLLER (MOBILE -> SMART TV) + PWA + WAKE LOCK
+    // =========================================================================
+    (function() {
+      let deferredPwaPrompt = null;
+      let wakeLockSentinel = null;
+
+      // 1. Register PWA Service Worker
+      if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').catch(() => {});
+        });
+      }
+
+      // Capture Android Chrome PWA install prompt
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPwaPrompt = e;
+        const btn = document.getElementById('pwaInstallBtn');
+        if (btn) btn.classList.remove('hidden');
+      });
+
+      window.triggerPwaInstall = async function() {
+        if (!deferredPwaPrompt) return;
+        deferredPwaPrompt.prompt();
+        try { await deferredPwaPrompt.userChoice; } catch (e) {}
+        deferredPwaPrompt = null;
+        const btn = document.getElementById('pwaInstallBtn');
+        if (btn) btn.classList.add('hidden');
+      };
+
+      // 2. Keep phone screen awake during shows (Wake Lock API)
+      async function keepScreenAwake() {
+        if (!('wakeLock' in navigator)) return;
+        try {
+          if (!wakeLockSentinel) {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+            wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+          }
+        } catch (e) {}
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') keepScreenAwake();
+      });
+      document.addEventListener('click', () => {
+        if (!wakeLockSentinel) keepScreenAwake();
+      }, { once: true });
+
+      // 3. TV Cast UI helpers
+      function updateTvCastUI(status) {
+        const topBtn = document.getElementById('tvCastTopBtn');
+        const topLabel = document.getElementById('tvCastTopLabel');
+        const activeBox = document.getElementById('tvCastActiveBox');
+        const activeCode = document.getElementById('tvCastActiveCode');
+        const activeCount = document.getElementById('tvCastActiveCount');
+        const activePill = document.getElementById('tvCastActivePill');
+        const urlInput = document.getElementById('tvCastUrlInput');
+        const domainEl = document.getElementById('tvCastPublicDomain');
+
+        if (domainEl && window.location.host) {
+          domainEl.textContent = window.location.host + '/tv';
+        }
+
+        if (status && status.code) {
+          if (topBtn) topBtn.classList.add('is-paired');
+          if (topLabel) {
+            topLabel.textContent = status.tvCount > 0
+              ? `TV ${status.code} (${status.tvCount})`
+              : `TV ${status.code}`;
+          }
+          if (activeBox) activeBox.classList.remove('hidden');
+          if (activeCode) activeCode.textContent = status.code;
+          if (urlInput) urlInput.value = status.tvUrl || `${window.location.origin}/tv?code=${status.code}`;
+          if (activeCount && activePill) {
+            if (status.tvCount > 0) {
+              activePill.classList.add('connected');
+              activeCount.textContent = status.tvCount === 1 ? '1 TV conectada' : `${status.tvCount} TVs conectadas`;
+            } else if (status.connected) {
+              activePill.classList.remove('connected');
+              activeCount.textContent = 'Sala pronta • Aguardando TV';
+            } else {
+              activePill.classList.remove('connected');
+              activeCount.textContent = 'Reconectando...';
+            }
+          }
+        } else {
+          if (topBtn) topBtn.classList.remove('is-paired');
+          if (topLabel) topLabel.textContent = 'Conectar TV';
+          if (activeBox) activeBox.classList.add('hidden');
+        }
+      }
+
+      window.openTvCastModal = function() {
+        const modal = document.getElementById('tvCastModal');
+        if (modal) modal.classList.remove('hidden');
+        const fb = document.getElementById('tvCastFeedback');
+        if (fb) fb.textContent = '';
+        if (window.api && typeof window.api.getTvStatus === 'function') {
+          updateTvCastUI(window.api.getTvStatus());
+        }
+      };
+
+      window.closeTvCastModal = function() {
+        const modal = document.getElementById('tvCastModal');
+        if (modal) modal.classList.add('hidden');
+      };
+
+      window.connectTvCastFromInput = function() {
+        const input = document.getElementById('tvCastCodeInput');
+        const fb = document.getElementById('tvCastFeedback');
+        const code = (input ? input.value : '').trim().toUpperCase();
+        if (!window.api || typeof window.api.connectTvRoom !== 'function') {
+          if (fb) fb.textContent = 'Disponível na versão Web/Mobile.';
+          return;
+        }
+        const res = window.api.connectTvRoom(code);
+        if (!res.ok) {
+          if (fb) { fb.style.color = '#f87171'; fb.textContent = res.error || 'Código inválido.'; }
+          return;
+        }
+        if (input) input.value = '';
+        if (fb) { fb.style.color = '#10b981'; fb.textContent = `✅ Conectado à TV (${res.code})!`; }
+        if (typeof syncPresentation === 'function') {
+          try { syncPresentation(); } catch (e) {}
+        }
+      };
+
+      window.createNewTvCastRoom = async function() {
+        const fb = document.getElementById('tvCastFeedback');
+        if (!window.api || typeof window.api.createTvRoom !== 'function') return;
+        if (fb) { fb.style.color = '#94a3b8'; fb.textContent = 'Criando sala de TV...'; }
+        const res = await window.api.createTvRoom();
+        if (res && res.ok) {
+          if (fb) { fb.style.color = '#10b981'; fb.textContent = `✅ Sala ${res.code} criada! Abra o link na TV.`; }
+          if (typeof syncPresentation === 'function') {
+            try { syncPresentation(); } catch (e) {}
+          }
+        } else if (fb) {
+          fb.style.color = '#f87171';
+          fb.textContent = (res && res.error) || 'Erro ao criar sala.';
+        }
+      };
+
+      window.disconnectTvCast = function() {
+        if (window.api && typeof window.api.disconnectTvRoom === 'function') {
+          window.api.disconnectTvRoom();
+        }
+      };
+
+      window.copyTvCastUrl = async function() {
+        const urlInput = document.getElementById('tvCastUrlInput');
+        if (!urlInput || !urlInput.value) return;
+        try {
+          await navigator.clipboard.writeText(urlInput.value);
+          const fb = document.getElementById('tvCastFeedback');
+          if (fb) { fb.style.color = '#00f0ff'; fb.textContent = '📋 Link do Telão copiado!'; }
+        } catch (e) {
+          urlInput.select();
+          document.execCommand('copy');
+        }
+      };
+
+      window.shareTvCastWhatsapp = function() {
+        const urlInput = document.getElementById('tvCastUrlInput');
+        if (!urlInput || !urlInput.value) return;
+        const msg = `📺 Abra o Telão do tunemusic Pro na TV:\n${urlInput.value}`;
+        window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+      };
+
+      window.openTvReceiverWindow = function() {
+        const urlInput = document.getElementById('tvCastUrlInput');
+        const target = (urlInput && urlInput.value) ? urlInput.value : '/tv';
+        window.open(target, '_blank');
+      };
+
+      // Mobile stage bar navigation
+      window.mobileStageNav = function(key) {
+        try {
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: key, bubbles: true }));
+        } catch (e) {}
+      };
+
+      // Toggle mobile stage bar visibility when lyricsScreen is active
+      function syncMobileStageBar() {
+        const bar = document.getElementById('mobileStageBar');
+        const lyricsScreen = document.getElementById('lyricsScreen');
+        if (!bar || !lyricsScreen) return;
+        const isLyricsActive = lyricsScreen.classList.contains('active');
+        bar.classList.toggle('hidden', !isLyricsActive);
+      }
+      const lyricsEl = document.getElementById('lyricsScreen');
+      if (lyricsEl && typeof MutationObserver !== 'undefined') {
+        new MutationObserver(syncMobileStageBar).observe(lyricsEl, { attributes: true, attributeFilter: ['class'] });
+      }
+      syncMobileStageBar();
+
+      // Enter key inside TV code input
+      const codeInput = document.getElementById('tvCastCodeInput');
+      if (codeInput) {
+        codeInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            window.connectTvCastFromInput();
+          }
+        });
+      }
+
+      // Subscribe to TV status changes & auto-pair from QR Code (?tv=CODE)
+      window.addEventListener('tunemusic:tv-status', (e) => updateTvCastUI(e.detail));
+
+      if (window.api && typeof window.api.onTvStatusChange === 'function') {
+        window.api.onTvStatusChange(updateTvCastUI);
+      }
+
+      // Auto-pair if opened via QR code (?tv=XXXX) or saved in sessionStorage
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const qrCode = params.get('tv') || sessionStorage.getItem('tunemusic_paired_tv_code') || '';
+        if (qrCode && window.api && typeof window.api.connectTvRoom === 'function') {
+          window.api.connectTvRoom(qrCode);
+          if (params.get('tv')) {
+            params.delete('tv');
+            const cleanUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
+            window.history.replaceState({}, '', cleanUrl);
+          }
+        }
+      } catch (e) {}
     })();
   </script>
 </body>

@@ -2,8 +2,10 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self';">
-  <title>Apresentação - tunemusic Pro</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <base href="/stageprompter/">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https://api.qrserver.com; connect-src 'self' ws: wss:;">
+  <title>Telão TV - tunemusic Pro</title>
   <link rel="stylesheet" href="fonts/fonts.css">
   <style>
     :root {
@@ -637,6 +639,198 @@
       letter-spacing: 0.2vmin;
     }
     .st-next.hidden { display: none; }
+
+    /* =========================================================================
+       SMART TV PAIRING OVERLAY (CELULAR -> TV SEM CABO)
+       ========================================================================= */
+    .tv-pairing-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: radial-gradient(circle at 50% 25%, #121826 0%, #07090e 75%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4vmin;
+      box-sizing: border-box;
+      text-align: center;
+      font-family: 'Inter', sans-serif;
+    }
+    .tv-pairing-overlay.active {
+      display: flex;
+    }
+    .tv-pairing-card {
+      background: rgba(15, 20, 32, 0.92);
+      border: 2px solid rgba(0, 240, 255, 0.35);
+      box-shadow: 0 0 60px rgba(0, 240, 255, 0.14), 0 24px 64px rgba(0, 0, 0, 0.7);
+      border-radius: 28px;
+      padding: 4.5vmin 6vmin;
+      max-width: 92vw;
+      width: min(860px, 92vw);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2.8vmin;
+    }
+    .tv-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .tv-brand-row img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+    }
+    .tv-brand-name {
+      font-size: clamp(22px, 3.6vmin, 42px);
+      font-weight: 900;
+      letter-spacing: -0.5px;
+    }
+    .tv-brand-name span.accent {
+      background: linear-gradient(135deg, #00f0ff, #d946ef);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .tv-pairing-grid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 5vmin;
+      width: 100%;
+    }
+    .tv-code-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.4vmin;
+    }
+    .tv-code-label {
+      font-size: clamp(13px, 1.9vmin, 20px);
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-weight: 700;
+    }
+    .tv-code-digits {
+      font-family: 'Inter', monospace;
+      font-size: clamp(44px, 9vmin, 92px);
+      font-weight: 900;
+      letter-spacing: 0.25em;
+      padding: 1.4vmin 3.4vmin 1.4vmin 4.2vmin;
+      border-radius: 18px;
+      background: rgba(0, 240, 255, 0.08);
+      border: 2px solid rgba(0, 240, 255, 0.55);
+      color: #00f0ff;
+      text-shadow: 0 0 24px rgba(0, 240, 255, 0.5);
+    }
+    .tv-instructions {
+      font-size: clamp(14px, 2vmin, 20px);
+      color: #cbd5e1;
+      max-width: 420px;
+      line-height: 1.45;
+    }
+    .tv-instructions strong {
+      color: #ffffff;
+    }
+    .tv-qr-box {
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 18px;
+      box-shadow: 0 0 32px rgba(217, 70, 239, 0.25);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .tv-qr-box img {
+      width: clamp(140px, 22vmin, 220px);
+      height: clamp(140px, 22vmin, 220px);
+      display: block;
+      border-radius: 8px;
+    }
+    .tv-qr-caption {
+      color: #0f172a;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+    .tv-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: clamp(13px, 1.8vmin, 18px);
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+    .tv-status-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #f59e0b;
+      box-shadow: 0 0 12px #f59e0b;
+    }
+    .tv-status-pill.connected .tv-status-dot {
+      background: #10b981;
+      box-shadow: 0 0 12px #10b981;
+    }
+    .tv-actions-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .tv-action-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      padding: 10px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tv-action-btn:hover {
+      background: rgba(0, 240, 255, 0.18);
+      border-color: #00f0ff;
+    }
+    .tv-corner-badge {
+      position: fixed;
+      top: 14px;
+      right: 18px;
+      z-index: 1500;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: rgba(10, 14, 22, 0.78);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      color: #e2e8f0;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      opacity: 0.75;
+      transition: opacity 0.25s;
+    }
+    .tv-corner-badge:hover { opacity: 1; }
+    .tv-corner-badge.visible { display: inline-flex; }
+    .tv-corner-badge .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+    }
+    .tv-corner-badge.waiting .dot {
+      background: #f59e0b;
+    }
   </style>
 </head>
 <body>
@@ -726,6 +920,48 @@
     Ajustando o cronômetro — arraste o meio para mover, os cantos para o tamanho (o público está vendo)
   </div>
 
+  <!-- SMART TV PAIRING OVERLAY (MODO /tv) -->
+  <div id="tvPairingOverlay" class="tv-pairing-overlay">
+    <div class="tv-pairing-card">
+      <div class="tv-brand-row">
+        <img src="LOGO_SYMBOL.png" alt="tunemusic">
+        <div class="tv-brand-name">tune<span class="accent">music</span> <span style="font-size:0.55em; color:#00f0ff; font-weight:800; vertical-align:middle;">TELÃO TV</span></div>
+      </div>
+
+      <div class="tv-pairing-grid">
+        <div class="tv-code-box">
+          <div class="tv-code-label">Código desta TV</div>
+          <div id="tvPairingCode" class="tv-code-digits">----</div>
+          <div class="tv-instructions">
+            No celular, abra o <strong>tunemusic Pro</strong>, toque em <strong>📺 Conectar TV</strong> e digite o código acima — ou aponte a câmera para o QR Code.
+          </div>
+        </div>
+
+        <div id="tvQrWrapper" class="tv-qr-box">
+          <img id="tvQrImage" alt="QR Code para parear celular">
+          <div class="tv-qr-caption">Escaneie com o celular</div>
+        </div>
+      </div>
+
+      <div id="tvStatusPill" class="tv-status-pill">
+        <span class="tv-status-dot"></span>
+        <span id="tvStatusText">Gerando código de conexão...</span>
+      </div>
+
+      <div class="tv-actions-row">
+        <button type="button" id="tvFullscreenBtn" class="tv-action-btn">⛶ Tela Cheia</button>
+        <button type="button" id="tvNewCodeBtn" class="tv-action-btn">🔄 Novo Código</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mini badge discreto no canto quando conectado na TV (clique para ver código) -->
+  <div id="tvCornerBadge" class="tv-corner-badge" title="Clique para ver o código de pareamento da TV">
+    <span class="dot"></span>
+    <span id="tvCornerText">TV: ----</span>
+  </div>
+
+  <script src="presentation_api.js"></script>
   <script src="presentation.js"></script>
 </body>
 </html>

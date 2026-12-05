@@ -513,6 +513,183 @@ async def websocket_cable(websocket: WebSocket):
             ]
 
 
+# 3.5 Stage Cast — Real-Time Mobile-to-TV Pairing & Sync (WebSocket Rooms)
+import random
+import re
+import time
+
+STAGE_CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+stage_cast_rooms: Dict[str, Dict[str, Any]] = {}
+
+
+def _normalize_room_code(raw: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9]", "", (raw or "").upper())[:8]
+    return cleaned
+
+
+def _generate_room_code(length: int = 4) -> str:
+    for _ in range(50):
+        code = "".join(random.choice(STAGE_CODE_ALPHABET) for _ in range(length))
+        if code not in stage_cast_rooms:
+            return code
+    return "".join(random.choice(STAGE_CODE_ALPHABET) for _ in range(6))
+
+
+def _get_or_create_stage_room(code: str) -> Dict[str, Any]:
+    now = time.time()
+    # Prune stale empty rooms older than 6 hours
+    stale = [
+        k for k, v in stage_cast_rooms.items()
+        if not v["receivers"] and not v["controllers"] and (now - v.get("last_activity", now)) > 21600
+    ]
+    for k in stale:
+        stage_cast_rooms.pop(k, None)
+
+    room = stage_cast_rooms.get(code)
+    if room is None:
+        room = {
+            "code": code,
+            "receivers": set(),
+            "controllers": set(),
+            "last_state": None,
+            "created_at": now,
+            "last_activity": now,
+        }
+        stage_cast_rooms[code] = room
+    else:
+        room["last_activity"] = now
+    return room
+
+
+async def _broadcast_room_status(room: Dict[str, Any]):
+    payload = {
+        "type": "room_status",
+        "code": room["code"],
+        "tv_count": len(room["receivers"]),
+        "controller_count": len(room["controllers"]),
+    }
+    dead = []
+    for ws in list(room["receivers"]) + list(room["controllers"]):
+        try:
+            await ws.send_json(payload)
+        except Exception:
+            dead.append(ws)
+    for ws in dead:
+        room["receivers"].discard(ws)
+        room["controllers"].discard(ws)
+
+
+@app.post("/api/tv/create-room")
+async def create_tv_room(request: Request):
+    requested = ""
+    try:
+        body = await request.json()
+        if isinstance(body, dict):
+            requested = _normalize_room_code(body.get("code", ""))
+    except Exception:
+        pass
+    code = requested if len(requested) >= 4 else _generate_room_code(4)
+    room = _get_or_create_stage_room(code)
+    return {
+        "ok": True,
+        "code": code,
+        "tv_count": len(room["receivers"]),
+        "controller_count": len(room["controllers"]),
+        "tv_url": f"/tv?code={code}",
+        "pair_url": f"/app?tv={code}",
+    }
+
+
+@app.get("/api/tv/room/{code}")
+async def get_tv_room_status(code: str):
+    norm = _normalize_room_code(code)
+    room = stage_cast_rooms.get(norm)
+    if not room:
+        return {"ok": True, "exists": False, "code": norm, "tv_count": 0, "controller_count": 0}
+    return {
+        "ok": True,
+        "exists": True,
+        "code": norm,
+        "tv_count": len(room["receivers"]),
+        "controller_count": len(room["controllers"]),
+    }
+
+
+@app.websocket("/ws/stage/{code}")
+async def websocket_stage_cast(websocket: WebSocket, code: str):
+    norm = _normalize_room_code(code)
+    if len(norm) < 4:
+        await websocket.close(code=1008)
+        return
+
+    role = (websocket.query_params.get("role") or "tv").lower()
+    if role not in ("tv", "controller"):
+        role = "tv"
+
+    await websocket.accept()
+    room = _get_or_create_stage_room(norm)
+    if role == "controller":
+        room["controllers"].add(websocket)
+    else:
+        room["receivers"].add(websocket)
+
+    await _broadcast_room_status(room)
+
+    # Immediately send cached state to newly joined TV
+    if role == "tv" and room["last_state"] is not None:
+        try:
+            await websocket.send_json({"type": "update", "state": room["last_state"]})
+        except Exception:
+            pass
+
+    try:
+        while True:
+            raw = await websocket.receive_text()
+            room["last_activity"] = time.time()
+            try:
+                msg = json.loads(raw)
+            except Exception:
+                continue
+
+            mtype = msg.get("type")
+            if mtype == "ping":
+                await websocket.send_json({"type": "pong", "ts": int(time.time())})
+            elif mtype == "update" and "state" in msg:
+                room["last_state"] = msg["state"]
+                dead = []
+                for tv_ws in list(room["receivers"]):
+                    if tv_ws is websocket:
+                        continue
+                    try:
+                        await tv_ws.send_json({"type": "update", "state": msg["state"]})
+                    except Exception:
+                        dead.append(tv_ws)
+                for d in dead:
+                    room["receivers"].discard(d)
+            elif mtype in ("key", "stopwatchBox"):
+                dead = []
+                for ctrl_ws in list(room["controllers"]):
+                    if ctrl_ws is websocket:
+                        continue
+                    try:
+                        await ctrl_ws.send_json(msg)
+                    except Exception:
+                        dead.append(ctrl_ws)
+                for d in dead:
+                    room["controllers"].discard(d)
+            elif mtype == "request_state":
+                if room["last_state"] is not None:
+                    await websocket.send_json({"type": "update", "state": room["last_state"]})
+    except WebSocketDisconnect:
+        pass
+    except Exception:
+        pass
+    finally:
+        room["receivers"].discard(websocket)
+        room["controllers"].discard(websocket)
+        await _broadcast_room_status(room)
+
+
 # 4. Audio Stem Delivery API & Helpers
 def ensure_mp3_converted(wav_path: Path, mp3_path: Path):
     if mp3_path.exists():
@@ -761,6 +938,10 @@ VOCAL_TOOL_PATHS = (
 async def serve_vocal_tools(tool_subpath: str = ""):
     return FileResponse(VOCAL_TOOLS_FILE)
 
+@app.get("/tv")
+@app.get("/tv/")
+@app.get("/telao")
+@app.get("/telao/")
 @app.get("/presentation")
 @app.get("/stageprompter/presentation")
 @app.get("/stageprompter/presentation/")
@@ -768,6 +949,23 @@ async def serve_vocal_tools(tool_subpath: str = ""):
 @app.get("/pt/stageprompter/presentation/")
 async def serve_presentation_app():
     return FileResponse(STAGEPROMPTER_DIR / "presentation.html")
+
+
+@app.get("/manifest.json")
+@app.get("/stageprompter/manifest.json")
+async def serve_pwa_manifest():
+    manifest_path = STAGEPROMPTER_DIR / "manifest.json"
+    if manifest_path.exists():
+        return FileResponse(manifest_path, media_type="application/manifest+json")
+    raise HTTPException(status_code=404)
+
+
+@app.get("/sw.js")
+async def serve_pwa_sw():
+    sw_path = STAGEPROMPTER_DIR / "sw.js"
+    if sw_path.exists():
+        return FileResponse(sw_path, media_type="application/javascript")
+    raise HTTPException(status_code=404)
 
 @app.get("/{full_path:path}")
 async def serve_spa(full_path: str):

@@ -23,6 +23,118 @@
   let stopwatchBoxCallback = null;
   const entitlementsCallbacks = [];
 
+  // Stage Cast (Remote TV WebSocket Sync)
+  let tvCastSocket = null;
+  let tvCastRoomCode = null;
+  let tvCastConnected = false;
+  let tvCastTvCount = 0;
+  let tvCastPingTimer = null;
+  let tvCastReconnectTimer = null;
+  let lastBroadcastState = null;
+  const tvStatusCallbacks = [];
+
+  function emitTvStatus() {
+    const status = {
+      code: tvCastRoomCode,
+      connected: tvCastConnected,
+      tvCount: tvCastTvCount,
+      tvUrl: tvCastRoomCode ? `${window.location.origin}/tv?code=${encodeURIComponent(tvCastRoomCode)}` : '',
+      pairUrl: tvCastRoomCode ? `${window.location.origin}/app?tv=${encodeURIComponent(tvCastRoomCode)}` : ''
+    };
+    for (const cb of tvStatusCallbacks) {
+      try { cb(status); } catch (e) {}
+    }
+    try {
+      window.dispatchEvent(new CustomEvent('tunemusic:tv-status', { detail: status }));
+    } catch (e) {}
+  }
+
+  function disconnectTvRoomInternal(clearStorage) {
+    if (tvCastReconnectTimer) { clearTimeout(tvCastReconnectTimer); tvCastReconnectTimer = null; }
+    if (tvCastPingTimer) { clearInterval(tvCastPingTimer); tvCastPingTimer = null; }
+    if (tvCastSocket) {
+      try { tvCastSocket.onclose = null; tvCastSocket.close(); } catch (e) {}
+      tvCastSocket = null;
+    }
+    tvCastConnected = false;
+    tvCastTvCount = 0;
+    if (clearStorage) {
+      tvCastRoomCode = null;
+      try { sessionStorage.removeItem('tunemusic_paired_tv_code'); } catch (e) {}
+    }
+    emitTvStatus();
+  }
+
+  function connectTvRoomInternal(rawCode) {
+    const clean = String(rawCode || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 8);
+    if (clean.length < 4) return { ok: false, error: 'Código inválido (mínimo 4 caracteres).' };
+
+    disconnectTvRoomInternal(false);
+    tvCastRoomCode = clean;
+    try { sessionStorage.setItem('tunemusic_paired_tv_code', clean); } catch (e) {}
+
+    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${proto}//${window.location.host}/ws/stage/${encodeURIComponent(clean)}?role=controller`;
+
+    try {
+      tvCastSocket = new WebSocket(wsUrl);
+    } catch (e) {
+      emitTvStatus();
+      return { ok: false, error: 'Não foi possível abrir conexão WebSocket.' };
+    }
+
+    tvCastSocket.onopen = () => {
+      tvCastConnected = true;
+      emitTvStatus();
+      // Immediately push last known state to any watching TV
+      if (lastBroadcastState) {
+        try { tvCastSocket.send(JSON.stringify({ type: 'update', state: lastBroadcastState })); } catch (e) {}
+      }
+      tvCastPingTimer = setInterval(() => {
+        if (tvCastSocket && tvCastSocket.readyState === WebSocket.OPEN) {
+          try { tvCastSocket.send(JSON.stringify({ type: 'ping' })); } catch (e) {}
+        }
+      }, 20000);
+    };
+
+    tvCastSocket.onmessage = (event) => {
+      try {
+        const msg = JSON.parse(event.data);
+        if (!msg) return;
+        if (msg.type === 'room_status') {
+          tvCastTvCount = msg.tv_count || 0;
+          emitTvStatus();
+          // Whenever a TV joins, re-send current presentation state so it renders instantly
+          if (tvCastTvCount > 0 && lastBroadcastState && tvCastSocket && tvCastSocket.readyState === WebSocket.OPEN) {
+            try { tvCastSocket.send(JSON.stringify({ type: 'update', state: lastBroadcastState })); } catch (e) {}
+          }
+        } else if (msg.type === 'key' && presentationKeyCallback) {
+          presentationKeyCallback(msg.key);
+        } else if (msg.type === 'stopwatchBox' && stopwatchBoxCallback) {
+          stopwatchBoxCallback(msg.box);
+        }
+      } catch (e) {}
+    };
+
+    tvCastSocket.onclose = () => {
+      tvCastConnected = false;
+      if (tvCastPingTimer) { clearInterval(tvCastPingTimer); tvCastPingTimer = null; }
+      emitTvStatus();
+      if (tvCastRoomCode) {
+        tvCastReconnectTimer = setTimeout(() => {
+          if (tvCastRoomCode) connectTvRoomInternal(tvCastRoomCode);
+        }, 2500);
+      }
+    };
+
+    tvCastSocket.onerror = () => {
+      try { tvCastSocket.close(); } catch (e) {}
+    };
+
+    emitTvStatus();
+    return { ok: true, code: clean };
+  }
+
   async function notifyEntitlements(forcedEnt) {
     try {
       const ent = forcedEnt || (window.api && typeof window.api.getEntitlements === 'function' ? await window.api.getEntitlements() : null);
@@ -361,6 +473,55 @@
       try {
         localStorage.setItem('__sp_presentation_state', JSON.stringify(state));
       } catch (e) {}
+
+      // 5. Remote TV Stage Cast (WebSocket)
+      lastBroadcastState = state;
+      if (tvCastSocket && tvCastSocket.readyState === WebSocket.OPEN) {
+        try {
+          tvCastSocket.send(JSON.stringify({ type: 'update', state: state }));
+        } catch (e) {}
+      }
+    },
+
+    // 7.5 STAGE CAST (MOBILE -> SMART TV PAIRING)
+    createTvRoom: async (preferredCode) => {
+      try {
+        const res = await fetch('/api/tv/create-room', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: preferredCode || '' })
+        });
+        const data = await res.json();
+        if (data && data.code) {
+          connectTvRoomInternal(data.code);
+          return { ok: true, ...data };
+        }
+        return { ok: false, error: 'Falha ao criar sala de TV.' };
+      } catch (err) {
+        return { ok: false, error: err.message };
+      }
+    },
+
+    connectTvRoom: (code) => connectTvRoomInternal(code),
+
+    disconnectTvRoom: () => {
+      disconnectTvRoomInternal(true);
+      return { ok: true };
+    },
+
+    getTvStatus: () => ({
+      code: tvCastRoomCode,
+      connected: tvCastConnected,
+      tvCount: tvCastTvCount,
+      tvUrl: tvCastRoomCode ? `${window.location.origin}/tv?code=${encodeURIComponent(tvCastRoomCode)}` : '',
+      pairUrl: tvCastRoomCode ? `${window.location.origin}/app?tv=${encodeURIComponent(tvCastRoomCode)}` : ''
+    }),
+
+    onTvStatusChange: (cb) => {
+      if (typeof cb === 'function') {
+        tvStatusCallbacks.push(cb);
+        try { cb(window.api.getTvStatus()); } catch (e) {}
+      }
     },
 
     onPresentationUpdate: (callback) => {

@@ -7138,3 +7138,362 @@ input[type="range"]::-webkit-slider-thumb:hover {
 }
 
 
+
+
+/* ============================================================================
+   STAGE CAST (CONECTAR TV SEM FIO) + MOBILE PWA RESPONSIVE LAYOUT
+   ============================================================================ */
+.btn-topbar-tvcast {
+  background: linear-gradient(135deg, rgba(0, 240, 255, 0.16), rgba(217, 70, 239, 0.16)) !important;
+  border: 1px solid rgba(0, 240, 255, 0.45) !important;
+  color: #e0faff !important;
+}
+.btn-topbar-tvcast:hover {
+  border-color: #00f0ff !important;
+  box-shadow: 0 0 18px rgba(0, 240, 255, 0.3);
+}
+.btn-topbar-tvcast.is-paired {
+  background: rgba(16, 185, 129, 0.2) !important;
+  border-color: #10b981 !important;
+  color: #a7f3d0 !important;
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.35);
+}
+
+.tv-cast-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  background: rgba(4, 6, 12, 0.82);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.tv-cast-modal.hidden { display: none !important; }
+
+.tv-cast-dialog {
+  width: min(500px, 100%);
+  max-height: 92vh;
+  overflow-y: auto;
+  background: #0f131f;
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  border-radius: 20px;
+  padding: 22px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75), 0 0 40px rgba(0, 240, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  color: #ffffff;
+}
+.tv-cast-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tv-cast-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #ffffff;
+}
+.tv-cast-sub {
+  margin: 4px 0 0;
+  font-size: 0.84rem;
+  color: #94a3b8;
+  line-height: 1.4;
+}
+.tv-cast-close {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  border: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+.tv-cast-close:hover { background: rgba(255, 255, 255, 0.18); }
+
+.tv-cast-active-box {
+  background: rgba(16, 185, 129, 0.09);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tv-cast-active-box.hidden { display: none !important; }
+.tv-cast-active-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.tv-cast-active-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #6ee7b7;
+}
+.tv-cast-active-code {
+  font-size: 1.7rem;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  color: #00f0ff;
+}
+.tv-cast-active-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #fde68a;
+}
+.tv-cast-active-pill .tv-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f59e0b;
+}
+.tv-cast-active-pill.connected { color: #a7f3d0; }
+.tv-cast-active-pill.connected .tv-dot { background: #10b981; box-shadow: 0 0 8px #10b981; }
+
+.tv-cast-link-box {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tv-cast-link-box input {
+  flex: 1;
+  min-width: 160px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 8px 10px;
+  color: #e2e8f0;
+  font-size: 0.8rem;
+}
+.tv-cast-mini-btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tv-cast-mini-btn.tv-wa-btn {
+  background: #16a34a;
+  border-color: #22c55e;
+}
+.tv-cast-active-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tv-cast-secondary-btn,
+.tv-cast-danger-btn {
+  flex: 1;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+}
+.tv-cast-secondary-btn {
+  background: rgba(0, 240, 255, 0.15);
+  color: #00f0ff;
+  border: 1px solid rgba(0, 240, 255, 0.35);
+}
+.tv-cast-danger-btn {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+.tv-cast-section {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 14px;
+}
+.tv-cast-section-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #f8fafc;
+}
+.tv-cast-hint {
+  margin: 5px 0 10px;
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+.tv-cast-hint strong { color: #00f0ff; }
+.tv-cast-input-row {
+  display: flex;
+  gap: 8px;
+}
+.tv-cast-input-row input {
+  flex: 1;
+  background: #080b12;
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: #ffffff;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-align: center;
+  outline: none;
+}
+.tv-cast-primary-btn {
+  background: linear-gradient(135deg, #00f0ff, #d946ef);
+  color: #090b10;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 20px;
+  font-size: 0.92rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+.tv-cast-feedback {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  min-height: 18px;
+}
+.tv-cast-quick-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.tv-cast-outline-btn {
+  flex: 1;
+  min-width: 180px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tv-cast-outline-btn.hidden { display: none !important; }
+.tv-cast-outline-btn:hover {
+  border-color: #00f0ff;
+  background: rgba(0, 240, 255, 0.1);
+}
+
+/* Mobile Stage Control Bar (hidden on desktop, visible on mobile lyrics screen) */
+.mobile-stage-bar {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  #studioTopBar {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+    flex-wrap: wrap !important;
+    height: auto !important;
+    min-height: 54px !important;
+  }
+  .topbar-title,
+  .topbar-category,
+  .topbar-status-pill,
+  .topbar-clock,
+  .btn-topbar-hdmi,
+  .btn-topbar-fs,
+  .brand-sub {
+    display: none !important;
+  }
+  .topbar-left, .topbar-right {
+    gap: 6px !important;
+  }
+  .btn-topbar-tvcast {
+    padding: 7px 12px !important;
+    font-size: 0.82rem !important;
+  }
+  .topbar-back-btn {
+    padding: 6px 10px !important;
+    font-size: 0.8rem !important;
+  }
+
+  /* Dashboard mobile grids */
+  .home-hero-card,
+  .dashboard-hero {
+    padding: 18px 14px !important;
+  }
+  .dashboard-grid,
+  .tools-grid,
+  .suite-grid,
+  .home-cards-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  /* Lyrics screen mobile layout: hide side rails so lyrics fill screen cleanly */
+  #lyricsScreen .lyrics-right-rail {
+    display: none !important;
+  }
+  #lyricsScreen {
+    padding-bottom: 76px !important;
+  }
+
+  /* Thumb-friendly stage bar at bottom of phone */
+  .mobile-stage-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 4000;
+    display: flex;
+    gap: 8px;
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(9, 11, 16, 0.96);
+    border-top: 1px solid rgba(0, 240, 255, 0.25);
+    backdrop-filter: blur(12px);
+  }
+  .mobile-stage-bar.hidden {
+    display: none !important;
+  }
+  .msb-btn {
+    flex: 1;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 8px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #ffffff;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .msb-prev {
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .msb-next {
+    flex: 1.4;
+    background: linear-gradient(135deg, #00f0ff, #10b981);
+    color: #041014;
+  }
+  .msb-tv {
+    flex: 0.85;
+    background: rgba(217, 70, 239, 0.25);
+    border: 1px solid rgba(217, 70, 239, 0.5);
+  }
+  .msb-msg {
+    flex: 0.55;
+    background: rgba(255, 255, 255, 0.1);
+  }
+}

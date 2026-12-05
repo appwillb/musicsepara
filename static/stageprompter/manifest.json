@@ -1,0 +1,26 @@
+{
+  "name": "tunemusic Pro — Teleprompter & Áudio Studio",
+  "short_name": "tunemusic Pro",
+  "description": "Teleprompter de palco ao vivo com pareamento para TV sem fio e suíte de áudio IA.",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/stageprompter/LOGO_ICON.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/stageprompter/LOGO_SYMBOL.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
