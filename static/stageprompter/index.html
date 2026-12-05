@@ -50,6 +50,9 @@
         </div>
 
         <div class="topbar-right">
+          <button type="button" id="topbarColorSettingsBtn" class="topbar-action-btn btn-topbar-colors" onclick="openDisplaySettingsModal();" title="Mudar cor da fonte, tamanho e estilo da letra">
+            <span>🎨</span> <span>Cor / Fonte</span>
+          </button>
           <button type="button" id="tvCastTopBtn" class="topbar-action-btn btn-topbar-tvcast" onclick="openTvCastModal();" title="Espelhar Telão em Smart TV / Celular sem cabo">
             <span>📺</span> <span id="tvCastTopLabel">Conectar TV</span>
           </button>
@@ -996,14 +999,19 @@
         </div>
       </div>
       <div class="setting-row">
-        <label>Cor da Frase em Destaque</label>
+        <label>Cor da Fonte (Frase em Destaque)</label>
         <div class="color-swatches" id="lyricsColorSwatches">
           <button class="color-swatch" data-color="#FFFFFF" style="background:#FFFFFF" title="Branco"></button>
           <button class="color-swatch" data-color="#FFD400" style="background:#FFD400" title="Amarelo"></button>
+          <button class="color-swatch" data-color="#00F0FF" style="background:#00F0FF" title="Ciano Neon"></button>
           <button class="color-swatch" data-color="#1DB954" style="background:#1DB954" title="Verde"></button>
-          <button class="color-swatch" data-color="#4FC3F7" style="background:#4FC3F7" title="Azul"></button>
           <button class="color-swatch" data-color="#FF8A3D" style="background:#FF8A3D" title="Laranja"></button>
           <button class="color-swatch" data-color="#FF5CA8" style="background:#FF5CA8" title="Rosa"></button>
+          <button class="color-swatch" data-color="#FF3B30" style="background:#FF3B30" title="Vermelho"></button>
+          <label class="color-picker-pill" title="Escolher qualquer cor personalizada">
+            <input type="color" id="lyricsColorPicker" value="#FFFFFF">
+            <span>🎨 Outra</span>
+          </label>
         </div>
       </div>
       <!-- As frases que VÊM DEPOIS do destaque. "Padrão" é o cinza apagado de
@@ -1014,10 +1022,14 @@
           <button class="color-swatch" data-color="" style="background:#555" title="Padrão (cinza apagado)"></button>
           <button class="color-swatch" data-color="#FFFFFF" style="background:#FFFFFF" title="Branco"></button>
           <button class="color-swatch" data-color="#FFD400" style="background:#FFD400" title="Amarelo"></button>
+          <button class="color-swatch" data-color="#00F0FF" style="background:#00F0FF" title="Ciano Neon"></button>
           <button class="color-swatch" data-color="#1DB954" style="background:#1DB954" title="Verde"></button>
-          <button class="color-swatch" data-color="#4FC3F7" style="background:#4FC3F7" title="Azul"></button>
           <button class="color-swatch" data-color="#FF8A3D" style="background:#FF8A3D" title="Laranja"></button>
           <button class="color-swatch" data-color="#FF5CA8" style="background:#FF5CA8" title="Rosa"></button>
+          <label class="color-picker-pill" title="Escolher cor personalizada das próximas frases">
+            <input type="color" id="nextLyricsColorPicker" value="#AAAAAA">
+            <span>🎨 Outra</span>
+          </label>
         </div>
       </div>
       <div class="setting-row checks-row">
@@ -1946,8 +1958,9 @@
 
   <!-- BARRA FLUTUANTE DE PALCO PARA CELULAR (EXIBIDA EM TELAS PEQUENAS NA TELA DE LETRAS) -->
   <div id="mobileStageBar" class="mobile-stage-bar hidden">
-    <button type="button" class="msb-btn msb-prev" onclick="mobileStageNav('ArrowUp');" title="Verso Anterior">▲ Anterior</button>
+    <button type="button" class="msb-btn msb-prev" onclick="mobileStageNav('ArrowUp');" title="Verso Anterior">▲ Ant.</button>
     <button type="button" class="msb-btn msb-next" onclick="mobileStageNav('ArrowDown');" title="Próximo Verso">▼ Próximo</button>
+    <button type="button" class="msb-btn msb-color" onclick="openDisplaySettingsModal();" title="Cor e Tamanho da Fonte">🎨</button>
     <button type="button" class="msb-btn msb-tv" onclick="openTvCastModal();" title="Conectar TV">📺 TV</button>
     <button type="button" class="msb-btn msb-msg" onclick="showScreen('messagesScreen');" title="Avisos no Telão">💬</button>
   </div>
@@ -2134,6 +2147,99 @@
           window.dispatchEvent(new KeyboardEvent('keydown', { key: key, bubbles: true }));
         } catch (e) {}
       };
+
+      // Open Display Settings (Font Color / Size / Style) from ANY screen (Desktop & Mobile)
+      window.openDisplaySettingsModal = function() {
+        const popup = document.getElementById('settingsPopup');
+        if (!popup) return;
+        const isHidden = popup.classList.contains('hidden');
+        if (isHidden) {
+          popup.classList.remove('hidden', 'sw-only');
+          const title = document.getElementById('settingsPopupTitle');
+          if (title) title.textContent = '🎨 Cor, Fonte & Ajustes do Telão';
+        } else {
+          popup.classList.add('hidden');
+        }
+      };
+
+      // Apply live font color to operator screen + sync to presentation/TV
+      function applyOperatorLyricsColors(activeColor, nextColor) {
+        const root = document.documentElement;
+        if (activeColor) {
+          root.style.setProperty('--operator-lyrics-color', activeColor);
+        }
+        if (typeof nextColor === 'string') {
+          if (nextColor) {
+            root.style.setProperty('--operator-next-lyrics-color', nextColor);
+          } else {
+            root.style.removeProperty('--operator-next-lyrics-color');
+          }
+        }
+      }
+
+      function applyCustomFontColor(key, colorVal) {
+        try {
+          if (typeof updateSettings === 'function') {
+            updateSettings({ [key]: colorVal });
+          } else {
+            const raw = localStorage.getItem('presentationSettings');
+            const st = raw ? JSON.parse(raw) : {};
+            st[key] = colorVal;
+            localStorage.setItem('presentationSettings', JSON.stringify(st));
+          }
+        } catch (e) {}
+        if (key === 'lyricsColor') {
+          applyOperatorLyricsColors(colorVal, undefined);
+          document.querySelectorAll('#lyricsColorSwatches .color-swatch').forEach(btn => {
+            btn.classList.toggle('active', (btn.dataset.color || '').toUpperCase() === (colorVal || '').toUpperCase());
+          });
+        } else if (key === 'nextLyricsColor') {
+          applyOperatorLyricsColors(undefined, colorVal);
+          document.querySelectorAll('#nextLyricsColorSwatches .color-swatch').forEach(btn => {
+            btn.classList.toggle('active', (btn.dataset.color || '').toUpperCase() === (colorVal || '').toUpperCase());
+          });
+        }
+        if (typeof syncPresentation === 'function') {
+          try { syncPresentation(); } catch (e) {}
+        }
+      }
+
+      // Wire custom color pickers and mirror swatch clicks to operator screen
+      const mainColorPicker = document.getElementById('lyricsColorPicker');
+      const nextColorPicker = document.getElementById('nextLyricsColorPicker');
+      if (mainColorPicker) {
+        mainColorPicker.addEventListener('input', (e) => applyCustomFontColor('lyricsColor', e.target.value));
+      }
+      if (nextColorPicker) {
+        nextColorPicker.addEventListener('input', (e) => applyCustomFontColor('nextLyricsColor', e.target.value));
+      }
+      document.querySelectorAll('#lyricsColorSwatches .color-swatch').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const c = btn.dataset.color || '#FFFFFF';
+          if (mainColorPicker) mainColorPicker.value = c;
+          applyOperatorLyricsColors(c, undefined);
+        });
+      });
+      document.querySelectorAll('#nextLyricsColorSwatches .color-swatch').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const c = btn.dataset.color || '';
+          if (nextColorPicker && c) nextColorPicker.value = c;
+          applyOperatorLyricsColors(undefined, c);
+        });
+      });
+
+      // Restore saved font colors on startup
+      try {
+        const saved = JSON.parse(localStorage.getItem('presentationSettings') || '{}');
+        if (saved.lyricsColor) {
+          applyOperatorLyricsColors(saved.lyricsColor, undefined);
+          if (mainColorPicker && /^#[0-9a-fA-F]{6}$/.test(saved.lyricsColor)) mainColorPicker.value = saved.lyricsColor;
+        }
+        if (saved.nextLyricsColor) {
+          applyOperatorLyricsColors(undefined, saved.nextLyricsColor);
+          if (nextColorPicker && /^#[0-9a-fA-F]{6}$/.test(saved.nextLyricsColor)) nextColorPicker.value = saved.nextLyricsColor;
+        }
+      } catch (e) {}
 
       // Toggle mobile stage bar visibility when lyricsScreen is active
       function syncMobileStageBar() {

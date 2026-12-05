@@ -13,7 +13,7 @@ from typing import Dict, Any, List, Optional
 
 import httpx
 from bs4 import BeautifulSoup
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException, BackgroundTasks, Query
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, BackgroundTasks, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from PIL import Image, ImageDraw, ImageFont
 
@@ -222,24 +222,52 @@ def text_to_blocks(raw_text: str) -> List[str]:
     return blocks
 
 # ----------------- REPERTOIRE ENDPOINTS ----------------- #
+def _client_data_file(request: Request, filename: str, fallback: Path) -> Path:
+    client_id = (request.headers.get("X-TuneMusic-Client") or request.query_params.get("client") or "").strip()
+    safe = re.sub(r"[^A-Za-z0-9_-]", "", client_id)[:64]
+    if safe:
+        cdir = DATA_DIR / "clients" / safe
+        cdir.mkdir(parents=True, exist_ok=True)
+        return cdir / filename
+    return fallback
+
+
 @router.get("/repertoire")
-async def get_repertoire():
-    return read_json_file(REPERTORIO_FILE, get_default_repertorio)
+async def get_repertoire(request: Request):
+    target = _client_data_file(request, "repertorio.json", REPERTORIO_FILE)
+    data = read_json_file(target, get_default_repertorio)
+    return JSONResponse(
+        content=data,
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"}
+    )
 
 @router.post("/repertoire")
-async def save_repertoire(data: dict):
-    write_json_file(REPERTORIO_FILE, data)
-    return {"ok": True}
+async def save_repertoire(data: dict, request: Request):
+    target = _client_data_file(request, "repertorio.json", REPERTORIO_FILE)
+    write_json_file(target, data)
+    return JSONResponse(
+        content={"ok": True},
+        headers={"Cache-Control": "no-store"}
+    )
 
 # ----------------- CREDITS ENDPOINTS ----------------- #
 @router.get("/credits")
-async def get_credits():
-    return read_json_file(CREDITOS_FILE, get_default_creditos)
+async def get_credits(request: Request):
+    target = _client_data_file(request, "creditos.json", CREDITOS_FILE)
+    data = read_json_file(target, get_default_creditos)
+    return JSONResponse(
+        content=data,
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"}
+    )
 
 @router.post("/credits")
-async def save_credits(data: dict):
-    write_json_file(CREDITOS_FILE, data)
-    return {"ok": True}
+async def save_credits(data: dict, request: Request):
+    target = _client_data_file(request, "creditos.json", CREDITOS_FILE)
+    write_json_file(target, data)
+    return JSONResponse(
+        content={"ok": True},
+        headers={"Cache-Control": "no-store"}
+    )
 
 # ----------------- SONGS / LYRICS CACHE ENDPOINTS ----------------- #
 @router.get("/songs")

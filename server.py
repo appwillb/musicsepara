@@ -86,18 +86,21 @@ async def license_gatekeeper_middleware(request, call_next):
     # Allow license management endpoints, admin panel, installer download, static assets, media, and UI shells
     if (
         path.startswith("/api/license")
+        or path.startswith("/api/tv")
         or path.startswith("/admin")
         or path.startswith("/api/admin")
         or path.startswith("/download")
         or path.startswith("/stageprompter")
         or path.startswith("/app")
         or path.startswith("/studio")
+        or path.startswith("/tv")
+        or path.startswith("/telao")
         or path.startswith("/assets")
         or path.startswith("/fonts")
         or path.startswith("/img")
         or path.startswith("/uploads")
         or path.startswith("/output")
-        or path in ("/", "/tunemusic", "/tunemusic/", "/pt", "/pt/", "/presentation", "/favicon.ico", "/LOGO.png")
+        or path in ("/", "/tunemusic", "/tunemusic/", "/pt", "/pt/", "/presentation", "/favicon.ico", "/LOGO.png", "/manifest.json", "/sw.js")
     ):
         return await call_next(request)
     

@@ -209,12 +209,43 @@
     return hwid;
   }
 
+  function getAuthHeaders(extra) {
+    const hwid = getOrCreateWebHwid();
+    const key = (localStorage.getItem('tunemusic_web_license') || '').trim();
+    const h = {
+      'X-TuneMusic-Client': hwid,
+      'X-License-Hwid': hwid
+    };
+    if (key) h['X-License-Key'] = key;
+    return Object.assign(h, extra || {});
+  }
+
   window.api = {
-    // 1. REPERTOIRE
+    // 1. REPERTOIRE (Local-First + Per-Client Server Backup — never loses shows!)
     readRepertorio: async () => {
+      const STORAGE_KEY = 'tunemusic_repertoire_v1';
       try {
-        const res = await fetch('/api/stageprompter/repertoire');
-        return await res.json();
+        const localRaw = localStorage.getItem(STORAGE_KEY);
+        if (localRaw) {
+          const parsed = JSON.parse(localRaw);
+          if (parsed && Array.isArray(parsed.shows)) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const hwid = getOrCreateWebHwid();
+        const res = await fetch(`/api/stageprompter/repertoire?client=${encodeURIComponent(hwid)}&_t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: { 'X-TuneMusic-Client': hwid }
+        });
+        const data = await res.json();
+        if (data && Array.isArray(data.shows)) {
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+          return data;
+        }
+        return { shows: [], activeShowId: null };
       } catch (err) {
         console.error('Erro ao ler repertório:', err);
         return { shows: [], activeShowId: null };
@@ -222,24 +253,76 @@
     },
 
     writeRepertorio: async (data) => {
+      const STORAGE_KEY = 'tunemusic_repertoire_v1';
+      let payload = data;
+
+      // Guard against partial/single-show objects overwriting the full shows container
+      if (!payload || !Array.isArray(payload.shows)) {
+        try {
+          const existingRaw = localStorage.getItem(STORAGE_KEY);
+          const existing = existingRaw ? JSON.parse(existingRaw) : { shows: [], activeShowId: null };
+          if (existing && Array.isArray(existing.shows) && payload && payload.id) {
+            const idx = existing.shows.findIndex(s => s && s.id === payload.id);
+            if (idx >= 0) existing.shows[idx] = payload;
+            else existing.shows.push(payload);
+            payload = existing;
+          } else if (existing && Array.isArray(existing.shows)) {
+            payload = existing;
+          } else {
+            return { ok: false, error: 'Formato de repertório inválido.' };
+          }
+        } catch (e) {
+          return { ok: false };
+        }
+      }
+
+      // 1. Save immediately in localStorage (instant, survives refresh/redeploy)
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {
+        console.error('Erro ao gravar repertório local:', e);
+      }
+
+      // 2. Sync to server per-client (non-blocking failure)
       try {
         const res = await fetch('/api/stageprompter/repertoire', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
+          cache: 'no-store',
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify(payload)
         });
         return await res.json();
       } catch (err) {
-        console.error('Erro ao gravar repertório:', err);
-        return { ok: false };
+        console.warn('Repertório salvo localmente (offline/servidor indisponível):', err);
+        return { ok: true, localOnly: true };
       }
     },
 
-    // 2. CREDITS / MESSAGES
+    // 2. CREDITS / MESSAGES (Local-First + Per-Client Server Backup)
     readCredits: async () => {
+      const STORAGE_KEY = 'tunemusic_credits_v1';
       try {
-        const res = await fetch('/api/stageprompter/credits');
-        return await res.json();
+        const localRaw = localStorage.getItem(STORAGE_KEY);
+        if (localRaw) {
+          const parsed = JSON.parse(localRaw);
+          if (parsed && typeof parsed === 'object') {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const hwid = getOrCreateWebHwid();
+        const res = await fetch(`/api/stageprompter/credits?client=${encodeURIComponent(hwid)}&_t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: { 'X-TuneMusic-Client': hwid }
+        });
+        const data = await res.json();
+        if (data && typeof data === 'object') {
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+          return data;
+        }
+        return { agradecimentos: [], participacoes: [], avisos: [], tituloAvisos: 'Avisos' };
       } catch (err) {
         console.error('Erro ao ler créditos:', err);
         return { agradecimentos: [], participacoes: [], avisos: [], tituloAvisos: 'Avisos' };
@@ -247,16 +330,22 @@
     },
 
     writeCredits: async (data) => {
+      const STORAGE_KEY = 'tunemusic_credits_v1';
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {}
+
       try {
         const res = await fetch('/api/stageprompter/credits', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify(data)
         });
         return await res.json();
       } catch (err) {
-        console.error('Erro ao gravar créditos:', err);
-        return { ok: false };
+        console.warn('Créditos salvos localmente:', err);
+        return { ok: true, localOnly: true };
       }
     },
 
@@ -283,7 +372,7 @@
       try {
         const res = await fetch('/api/stageprompter/songs', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ track, artist, blocks, source: 'manual' })
         });
         return await res.json();
@@ -296,7 +385,7 @@
       try {
         const res = await fetch('/api/stageprompter/songs', {
           method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ track, artist })
         });
         return await res.json();
