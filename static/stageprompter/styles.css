@@ -7568,3 +7568,278 @@ input[type="range"]::-webkit-slider-thumb:hover {
     overflow-y: auto !important;
   }
 }
+
+
+/* ============================================================================
+   COMPREHENSIVE MOBILE RESPONSIVE OVERHAUL (<= 768px & <= 480px)
+   Covers: Topbar, Home Dashboard, Repertoire, Live Show, Lyrics, Search,
+           My Songs, Messages, Audio Suite, License Modals & Popups
+   ============================================================================ */
+@media (max-width: 768px) {
+  html, body {
+    width: 100% !important;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  #studioAppLayout,
+  #studioWorkspace,
+  #mainContent {
+    width: 100% !important;
+    max-width: 100vw !important;
+    min-width: 0 !important;
+    overflow-x: hidden !important;
+  }
+
+  .screen {
+    width: 100% !important;
+    max-width: 100vw !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+  }
+
+  /* 1. TOPBAR COMPACTA */
+  #studioTopBar {
+    padding: 8px 12px !important;
+    gap: 8px !important;
+    flex-wrap: nowrap !important;
+    justify-content: space-between !important;
+    height: auto !important;
+    min-height: 54px !important;
+    box-sizing: border-box !important;
+  }
+  .topbar-brand img {
+    width: 28px !important;
+    height: 28px !important;
+  }
+  .topbar-brand .brand-name {
+    font-size: 1.05rem !important;
+  }
+  .topbar-back-btn {
+    padding: 6px 10px !important;
+    font-size: 0.78rem !important;
+    white-space: nowrap !important;
+  }
+  .topbar-right {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex-shrink: 0 !important;
+  }
+  .topbar-action-btn {
+    padding: 7px 10px !important;
+    font-size: 0.78rem !important;
+    white-space: nowrap !important;
+  }
+  #userBadge {
+    display: none !important;
+  }
+
+  /* 2. HOME DASHBOARD */
+  .dash-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 14px 12px 32px !important;
+    box-sizing: border-box !important;
+    gap: 18px !important;
+  }
+  .dash-hero {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    padding: 18px 16px !important;
+    gap: 16px !important;
+    border-radius: 18px !important;
+  }
+  .dash-hero-info {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .dash-hero-info img {
+    height: 46px !important;
+    max-width: 100% !important;
+  }
+  .dash-hero-info p {
+    width: 100% !important;
+    max-width: 100% !important;
+    font-size: 0.88rem !important;
+    line-height: 1.45 !important;
+  }
+  .dash-hero-actions {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    gap: 10px !important;
+  }
+  .dash-hero-actions button {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 13px 16px !important;
+    font-size: 0.92rem !important;
+  }
+  .dash-section-head {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+  }
+  .dash-section-head h2 {
+    font-size: 1.05rem !important;
+  }
+  .dash-cards-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+  .dash-card {
+    padding: 16px !important;
+    min-width: 0 !important;
+  }
+  .card-grid {
+    width: 100% !important;
+    max-width: 100% !important;
+    grid-template-columns: 1fr !important;
+    padding: 0 12px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* 3. REPERTÓRIO & SHOWS */
+  #repertoireScreen,
+  #liveShowScreen,
+  #mySongsScreen,
+  #messagesScreen,
+  #searchScreen {
+    padding: 12px !important;
+  }
+  .top-bar-nav,
+  .shows-header,
+  .rep-header,
+  .rep-toolbar {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding: 8px 0 !important;
+  }
+  .rep-detail-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+  .shows-grid,
+  .repertoire-blocks,
+  .rep-blocks-editor,
+  .live-blocks {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+    width: 100% !important;
+  }
+  .repertoire-actions,
+  .rep-edit-actions,
+  .live-msg-bar {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    justify-content: center !important;
+  }
+  .repertoire-actions button,
+  .rep-edit-actions button,
+  .live-msg-bar button {
+    flex: 1 1 auto !important;
+    min-width: 110px !important;
+  }
+
+  /* 4. BUSCA DE LETRAS & MENSAGENS */
+  .search-wrap,
+  #searchScreen .search-wrap,
+  .credits-card,
+  .credits-edit-form {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+  .msg-tabs {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+  .msg-tab {
+    flex: 1 1 auto !important;
+    font-size: 0.82rem !important;
+    padding: 8px 10px !important;
+  }
+
+  /* 5. TELA DE LETRAS (TELEPROMPTER NO CELULAR) */
+  #lyricsScreen {
+    padding: 0 0 78px 0 !important;
+  }
+  .lyrics-header {
+    padding: 10px 12px !important;
+    gap: 8px !important;
+  }
+  .lyrics-header .track-title {
+    font-size: 1rem !important;
+  }
+  .lyrics-header .artist-name {
+    font-size: 0.8rem !important;
+  }
+  .lyrics-body {
+    flex-direction: column !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  #lyricsSidebar,
+  #lyricsSidebarResizer,
+  #railResizer,
+  #lyricsRightRail {
+    display: none !important;
+  }
+  .lyrics-main {
+    width: 100% !important;
+    min-width: 0 !important;
+    flex: 1 !important;
+  }
+  #lyricsArea {
+    padding: 16px 14px 100px !important;
+    font-size: 1.25rem !important;
+    line-height: 1.5 !important;
+  }
+  .msg-operator-view iframe {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* 6. MODAIS (LICENÇA, BUSCA RÁPIDA, VÍDEO, TRANSCRIÇÃO) */
+  .license-modal-card,
+  .lic-details-card,
+  .video-sync-panel,
+  .transcribe-panel,
+  #songSearchPopup {
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: 88vh !important;
+    overflow-y: auto !important;
+    padding: 18px 14px !important;
+    box-sizing: border-box !important;
+  }
+  .vr-workspace-container,
+  .vr-subtitle,
+  .vr-progress-bar-wrap,
+  .vr-progress-stats {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    box-sizing: border-box !important;
+  }
+  .vr-stem-track {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .topbar-brand .brand-name {
+    font-size: 0.92rem !important;
+  }
+  .btn-topbar-colors span:last-child,
+  .btn-topbar-tvcast span:last-child {
+    font-size: 0.74rem !important;
+  }
+}
