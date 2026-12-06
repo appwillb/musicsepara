@@ -211,7 +211,15 @@
 
   function getAuthHeaders(extra) {
     const hwid = getOrCreateWebHwid();
-    const key = (localStorage.getItem('tunemusic_web_license') || '').trim();
+    let key = '';
+    try {
+      const raw = (localStorage.getItem('tunemusic_web_license') || '').trim();
+      if (raw.startsWith('{')) {
+        key = (JSON.parse(raw).key || '').trim();
+      } else {
+        key = raw;
+      }
+    } catch (e) {}
     const h = {
       'X-TuneMusic-Client': hwid,
       'X-License-Hwid': hwid

@@ -8295,3 +8295,124 @@ body.clean-mirror-mode #lyricsArea {
     flex-shrink: 0 !important;
   }
 }
+
+
+/* ============================================================================
+   FIX: UNBLOCK FULL VERTICAL SCROLL & COMPACT MOBILE REPERTOIRE / LIVE SHOW UX
+   ============================================================================ */
+@media (max-width: 960px) {
+  /* Allow smooth single-container vertical scroll on all screens except lyrics & audio iframe */
+  .screen:not(#lyricsScreen):not(#audioSuiteScreen) {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding-bottom: 96px !important;
+  }
+
+  /* Remove desktop flex-clipping traps that chopped BLOCO 1 in half */
+  #repertoireScreen {
+    padding: 8px 10px 96px !important;
+  }
+  .show-detail-view,
+  #showDetailView,
+  .rep-detail-wrap,
+  #repViewMode,
+  #repEditMode,
+  .repertoire-list-container,
+  .repertoire-blocks,
+  .live-control,
+  #liveControlView,
+  .live-picker,
+  #livePickerView {
+    flex: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  /* Compact Repertoire top navigation: 1 clean row (Voltar + Editar Lista) */
+  #repHelpBtn {
+    display: none !important;
+  }
+  #repertoireScreen .top-bar-nav {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: 4px 0 8px !important;
+    margin: 0 !important;
+  }
+  #repertoireScreen .top-bar-nav .nav-back-btn,
+  #repertoireScreen #repEditModeBtn {
+    padding: 7px 12px !important;
+    font-size: 0.82rem !important;
+    white-space: nowrap !important;
+  }
+
+  /* Compact Show Title input */
+  .rep-title-box {
+    margin: 0 0 8px 0 !important;
+    padding: 0 !important;
+  }
+  #repertoireTitle {
+    padding: 9px 12px !important;
+    font-size: 0.95rem !important;
+    min-height: 0 !important;
+  }
+
+  /* Compact 1-row action toolbar: + Música | Minhas Músicas | + Bloco */
+  .rep-add-toolbar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    margin: 0 0 10px 0 !important;
+    width: 100% !important;
+  }
+  .rep-add-toolbar .rep-add-btn {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    padding: 8px 6px !important;
+    font-size: 0.75rem !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    justify-content: center !important;
+    gap: 4px !important;
+  }
+
+  /* Make song blocks clean and full-width */
+  .rep-block {
+    padding: 12px !important;
+    gap: 8px !important;
+    overflow: visible !important;
+  }
+  .repertoire-actions {
+    margin-top: 14px !important;
+    margin-bottom: 12px !important;
+    padding-bottom: 8px !important;
+  }
+}
+
+
+/* Fix HWID Copy button clipping on mobile License Modal */
+@media (max-width: 560px) {
+  .lic-hwid-box {
+    overflow: hidden !important;
+  }
+  .lic-hwid-display-row {
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+  .lic-hwid-input,
+  .lic-btn-copy {
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    justify-content: center !important;
+  }
+}
