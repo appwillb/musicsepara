@@ -1,0 +1,526 @@
+/* ============================================================================
+   tunemusic Pro — STUDIO PRO OBSIDIAN DESIGN SYSTEM
+   Aesthetic: Matte Studio Carbon · 1px Architectural Hairlines · Warm Amber Gold
+   Zero generic AI neon gradients · Zero emojis · Crisp SVG iconography
+   ============================================================================ */
+
+:root {
+  --sp-canvas: #0b0c0e;
+  --sp-surface-1: #121417;
+  --sp-surface-2: #181b20;
+  --sp-surface-3: #20242b;
+  --sp-border: rgba(255, 255, 255, 0.08);
+  --sp-border-strong: rgba(255, 255, 255, 0.15);
+  --sp-text: #f4f5f7;
+  --sp-text-2: #9aa1ae;
+  --sp-text-3: #636a77;
+  --sp-accent: #e8a838;
+  --sp-accent-hover: #f3bc56;
+  --sp-accent-ink: #0b0c0e;
+  --sp-accent-soft: rgba(232, 168, 56, 0.11);
+  --sp-accent-border: rgba(232, 168, 56, 0.34);
+  --sp-live: #22c55e;
+  --sp-danger: #ef4444;
+  --sp-radius-sm: 8px;
+  --sp-radius-md: 12px;
+  --sp-radius-lg: 16px;
+}
+
+/* Base Canvas */
+html, body,
+#studioAppLayout,
+#studioWorkspace,
+#mainContent {
+  background: var(--sp-canvas) !important;
+  color: var(--sp-text) !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Inline SVG Icon Utility */
+.sp-ico {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+.sp-ico-sm { width: 15px; height: 15px; }
+.sp-ico-lg { width: 22px; height: 22px; }
+
+/* ============================================================================
+   TOPBAR — ARCHITECTURAL HARDWARE HEADER
+   ============================================================================ */
+#studioTopBar {
+  background: rgba(11, 12, 14, 0.94) !important;
+  border-bottom: 1px solid var(--sp-border) !important;
+  backdrop-filter: blur(16px) !important;
+  box-shadow: none !important;
+  padding: 0 20px !important;
+  height: 58px !important;
+}
+
+.topbar-brand .brand-name {
+  font-weight: 800 !important;
+  letter-spacing: -0.03em !important;
+  font-size: 1.08rem !important;
+}
+.topbar-brand .brand-accent {
+  color: var(--sp-accent) !important;
+  background: none !important;
+  -webkit-text-fill-color: var(--sp-accent) !important;
+}
+.topbar-brand .brand-sub {
+  color: var(--sp-text-3) !important;
+  font-size: 0.62rem !important;
+  letter-spacing: 0.14em !important;
+  font-weight: 700 !important;
+}
+
+.topbar-title {
+  color: var(--sp-text) !important;
+  font-weight: 600 !important;
+  font-size: 0.9rem !important;
+}
+.topbar-category {
+  background: var(--sp-surface-2) !important;
+  color: var(--sp-text-2) !important;
+  border: 1px solid var(--sp-border) !important;
+  border-radius: 6px !important;
+  font-size: 0.66rem !important;
+  letter-spacing: 0.1em !important;
+  font-weight: 700 !important;
+  padding: 3px 8px !important;
+}
+
+.topbar-action-btn,
+.topbar-back-btn {
+  background: var(--sp-surface-1) !important;
+  border: 1px solid var(--sp-border) !important;
+  color: var(--sp-text) !important;
+  border-radius: var(--sp-radius-sm) !important;
+  font-size: 0.8rem !important;
+  font-weight: 600 !important;
+  padding: 7px 12px !important;
+  gap: 7px !important;
+  box-shadow: none !important;
+  transition: background 0.15s, border-color 0.15s, color 0.15s !important;
+}
+.topbar-action-btn:hover,
+.topbar-back-btn:hover {
+  background: var(--sp-surface-2) !important;
+  border-color: var(--sp-border-strong) !important;
+  box-shadow: none !important;
+}
+.btn-topbar-tvcast {
+  background: var(--sp-accent-soft) !important;
+  border-color: var(--sp-accent-border) !important;
+  color: var(--sp-accent) !important;
+}
+.btn-topbar-tvcast:hover {
+  background: rgba(232, 168, 56, 0.18) !important;
+  border-color: var(--sp-accent) !important;
+}
+.btn-topbar-tvcast.is-paired {
+  background: rgba(34, 197, 94, 0.12) !important;
+  border-color: rgba(34, 197, 94, 0.4) !important;
+  color: #86efac !important;
+}
+.btn-topbar-colors {
+  background: var(--sp-surface-1) !important;
+  border-color: var(--sp-border) !important;
+  color: var(--sp-text) !important;
+}
+
+.topbar-status-pill {
+  background: var(--sp-surface-1) !important;
+  border: 1px solid var(--sp-border) !important;
+  color: var(--sp-text-2) !important;
+  font-size: 0.74rem !important;
+  border-radius: 6px !important;
+  padding: 5px 10px !important;
+}
+.topbar-clock {
+  font-variant-numeric: tabular-nums !important;
+  color: var(--sp-text-2) !important;
+  font-size: 0.84rem !important;
+  font-weight: 600 !important;
+  background: var(--sp-surface-1) !important;
+  border: 1px solid var(--sp-border) !important;
+  border-radius: 6px !important;
+  padding: 5px 10px !important;
+}
+
+/* Account Pill — Refined Hardware Badge */
+#userBadge.account-status-pill {
+  background: var(--sp-surface-1) !important;
+  border: 1px solid var(--sp-border) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  padding: 4px 10px !important;
+}
+#userBadge .asp-avatar {
+  background: var(--sp-accent-soft) !important;
+  color: var(--sp-accent) !important;
+  border: 1px solid var(--sp-accent-border) !important;
+}
+#userBadge .asp-badge {
+  background: var(--sp-accent-soft) !important;
+  color: var(--sp-accent) !important;
+  border: 1px solid var(--sp-accent-border) !important;
+  border-radius: 4px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.06em !important;
+}
+#userBadge .asp-exp {
+  color: var(--sp-text-2) !important;
+}
+#userBadge .asp-status-dot {
+  background: var(--sp-live) !important;
+  box-shadow: none !important;
+}
+
+/* ============================================================================
+   HOME DASHBOARD — STUDIO PRO WORKSTATION
+   ============================================================================ */
+.dash-wrap {
+  max-width: 1320px !important;
+  padding: 28px 28px 64px !important;
+  gap: 32px !important;
+}
+
+.dash-hero {
+  background: linear-gradient(180deg, #14171c 0%, #101216 100%) !important;
+  border: 1px solid var(--sp-border) !important;
+  border-radius: var(--sp-radius-lg) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35) !important;
+  padding: 26px 28px !important;
+  position: relative;
+}
+.dash-hero::before {
+  display: none !important;
+}
+.dash-hero-info p {
+  color: var(--sp-text-2) !important;
+  font-size: 0.92rem !important;
+  line-height: 1.55 !important;
+}
+.dash-hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sp-accent);
+  margin-bottom: 8px;
+}
+.dash-hero-title {
+  margin: 0 0 8px;
+  font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--sp-text);
+  line-height: 1.15;
+}
+
+/* Primary & Secondary Studio Buttons (No neon glow) */
+.dash-btn-primary,
+.save-btn:not(.secondary) {
+  background: var(--sp-accent) !important;
+  color: var(--sp-accent-ink) !important;
+  border: 1px solid var(--sp-accent) !important;
+  border-radius: var(--sp-radius-sm) !important;
+  box-shadow: none !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+  transition: background 0.15s, transform 0.12s !important;
+}
+.dash-btn-primary:hover,
+.save-btn:not(.secondary):hover {
+  background: var(--sp-accent-hover) !important;
+  transform: translateY(-1px);
+  box-shadow: none !important;
+}
+
+.dash-btn-cyan,
+.dash-hero .btn-hdmi,
+.save-btn.secondary,
+.edit-toggle-btn,
+.rep-add-btn,
+.nav-back-btn {
+  background: var(--sp-surface-2) !important;
+  color: var(--sp-text) !important;
+  border: 1px solid var(--sp-border) !important;
+  border-radius: var(--sp-radius-sm) !important;
+  box-shadow: none !important;
+  font-weight: 600 !important;
+  transition: background 0.15s, border-color 0.15s !important;
+}
+.dash-btn-cyan:hover,
+.dash-hero .btn-hdmi:hover,
+.save-btn.secondary:hover,
+.edit-toggle-btn:hover,
+.rep-add-btn:hover,
+.nav-back-btn:hover {
+  background: var(--sp-surface-3) !important;
+  border-color: var(--sp-border-strong) !important;
+  box-shadow: none !important;
+}
+
+/* Section Headers */
+.dash-section-head {
+  border-bottom: 1px solid var(--sp-border) !important;
+  padding-bottom: 12px !important;
+  margin-bottom: 16px !important;
+}
+.dash-section-head h2 {
+  font-size: 0.96rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--sp-text) !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+}
+.dash-section-head h2 .sp-ico {
+  color: var(--sp-accent) !important;
+}
+.dash-section-badge {
+  background: var(--sp-surface-1) !important;
+  color: var(--sp-text-2) !important;
+  border: 1px solid var(--sp-border) !important;
+  border-radius: 6px !important;
+  font-size: 0.68rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  padding: 4px 9px !important;
+}
+
+/* Studio Module Cards — Clean Matte Architecture */
+.dash-card {
+  background: var(--sp-surface-1) !important;
+  border: 1px solid var(--sp-border) !important;
+  border-radius: var(--sp-radius-md) !important;
+  box-shadow: none !important;
+  padding: 20px !important;
+  transition: background 0.15s, border-color 0.15s, transform 0.15s !important;
+}
+.dash-card:hover {
+  background: var(--sp-surface-2) !important;
+  border-color: var(--sp-accent-border) !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32) !important;
+}
+.dash-card::before,
+.dash-card::after {
+  display: none !important;
+}
+
+.dash-card-icon {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 10px !important;
+  background: var(--sp-surface-2) !important;
+  border: 1px solid var(--sp-border) !important;
+  color: var(--sp-accent) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin-bottom: 14px !important;
+}
+.dash-card:hover .dash-card-icon {
+  background: var(--sp-accent-soft) !important;
+  border-color: var(--sp-accent-border) !important;
+}
+.dash-card-title {
+  color: var(--sp-text) !important;
+  font-size: 0.96rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em !important;
+  margin-bottom: 6px !important;
+}
+.dash-card-desc {
+  color: var(--sp-text-2) !important;
+  font-size: 0.82rem !important;
+  line-height: 1.5 !important;
+}
+.dash-card-tag {
+  background: transparent !important;
+  color: var(--sp-text-3) !important;
+  border: none !important;
+  padding: 0 !important;
+  margin-top: 10px !important;
+  font-size: 0.68rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+
+/* ============================================================================
+   REPERTOIRE, SHOWS & LIVE STAGE — CRISP STUDIO LISTS
+   ============================================================================ */
+.show-card,
+.rep-block,
+.credits-card,
+.credits-edit-form {
+  background: var(--sp-surface-1) !important;
+  border: 1px solid var(--sp-border) !important;
+  border-radius: var(--sp-radius-md) !important;
+  box-shadow: none !important;
+}
+.rep-block-header,
+.rep-block-title {
+  color: var(--sp-accent) !important;
+  letter-spacing: 0.06em !important;
+}
+.rep-song-item,
+.rep-item {
+  background: var(--sp-surface-2) !important;
+  border: 1px solid var(--sp-border) !important;
+  border-radius: var(--sp-radius-sm) !important;
+}
+.rep-song-item:hover,
+.rep-item:hover {
+  border-color: var(--sp-border-strong) !important;
+}
+.rep-song-color-bar {
+  background: var(--sp-surface-1) !important;
+  border: 1px solid var(--sp-border) !important;
+  border-radius: var(--sp-radius-md) !important;
+}
+.tm-song-color-btn {
+  background: var(--sp-surface-3) !important;
+  border: 1px solid var(--sp-border-strong) !important;
+  color: var(--sp-text) !important;
+}
+
+input[type="text"],
+input[type="search"],
+input[type="number"],
+textarea,
+select {
+  background: var(--sp-surface-1) !important;
+  border: 1px solid var(--sp-border) !important;
+  color: var(--sp-text) !important;
+  border-radius: var(--sp-radius-sm) !important;
+}
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--sp-accent) !important;
+  box-shadow: 0 0 0 2px var(--sp-accent-soft) !important;
+}
+
+/* ============================================================================
+   MODALS (TV / MONITOR, SETTINGS, LICENSE) — OBSIDIAN PRECISION
+   ============================================================================ */
+.tv-cast-dialog,
+.settings-popup,
+.license-modal-card,
+.lic-details-card {
+  background: var(--sp-surface-1) !important;
+  border: 1px solid var(--sp-border-strong) !important;
+  border-radius: var(--sp-radius-lg) !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72) !important;
+}
+.tv-cast-primary-btn,
+.lic-btn-activate {
+  background: var(--sp-accent) !important;
+  color: var(--sp-accent-ink) !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: var(--sp-radius-sm) !important;
+}
+.tv-cast-primary-btn:hover,
+.lic-btn-activate:hover {
+  background: var(--sp-accent-hover) !important;
+}
+.tv-cast-outline-btn,
+.tv-cast-secondary-btn {
+  background: var(--sp-surface-2) !important;
+  color: var(--sp-text) !important;
+  border: 1px solid var(--sp-border) !important;
+  border-radius: var(--sp-radius-sm) !important;
+}
+.tv-cast-outline-btn:hover,
+.tv-cast-secondary-btn:hover {
+  background: var(--sp-surface-3) !important;
+  border-color: var(--sp-border-strong) !important;
+}
+.tv-cast-active-code {
+  color: var(--sp-accent) !important;
+}
+.tv-cast-hint strong {
+  color: var(--sp-accent) !important;
+}
+
+/* ============================================================================
+   MOBILE BOTTOM NAVIGATION & STAGE BAR — NATIVE STUDIO FEEL
+   ============================================================================ */
+.mobile-bottom-nav {
+  background: rgba(11, 12, 14, 0.96) !important;
+  border-top: 1px solid var(--sp-border) !important;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55) !important;
+}
+.mbn-item {
+  color: var(--sp-text-3) !important;
+  gap: 4px !important;
+  padding: 7px 4px !important;
+}
+.mbn-item.active {
+  color: var(--sp-accent) !important;
+  background: var(--sp-accent-soft) !important;
+}
+.mbn-txt {
+  font-size: 0.68rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+}
+
+.mobile-stage-bar {
+  background: rgba(11, 12, 14, 0.96) !important;
+  border-top: 1px solid var(--sp-border) !important;
+}
+.msb-prev,
+.msb-tv,
+.msb-msg,
+.msb-color {
+  background: var(--sp-surface-2) !important;
+  border: 1px solid var(--sp-border) !important;
+  color: var(--sp-text) !important;
+}
+.msb-next {
+  background: var(--sp-accent) !important;
+  color: var(--sp-accent-ink) !important;
+}
+
+@media (max-width: 960px) {
+  .dash-hero {
+    padding: 16px !important;
+  }
+  .dash-hero-title {
+    font-size: 1.2rem !important;
+    text-align: center !important;
+  }
+  .dash-hero-kicker {
+    display: flex !important;
+    justify-content: center !important;
+  }
+  .dash-card {
+    background: var(--sp-surface-1) !important;
+    border: 1px solid var(--sp-border) !important;
+    min-height: 92px !important;
+    padding: 14px 10px !important;
+  }
+  .dash-card-icon {
+    margin-bottom: 2px !important;
+  }
+}

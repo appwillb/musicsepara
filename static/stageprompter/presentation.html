@@ -647,7 +647,7 @@
       position: fixed;
       inset: 0;
       z-index: 2000;
-      background: radial-gradient(circle at 50% 25%, #121826 0%, #07090e 75%);
+      background: #0b0c0e;
       display: none;
       flex-direction: column;
       align-items: center;
@@ -661,10 +661,10 @@
       display: flex;
     }
     .tv-pairing-card {
-      background: rgba(15, 20, 32, 0.92);
-      border: 2px solid rgba(0, 240, 255, 0.35);
-      box-shadow: 0 0 60px rgba(0, 240, 255, 0.14), 0 24px 64px rgba(0, 0, 0, 0.7);
-      border-radius: 28px;
+      background: #121417;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.72);
+      border-radius: 20px;
       padding: 4.5vmin 6vmin;
       max-width: 92vw;
       width: min(860px, 92vw);
@@ -679,19 +679,18 @@
       gap: 14px;
     }
     .tv-brand-row img {
-      width: 48px;
-      height: 48px;
+      width: 44px;
+      height: 44px;
       object-fit: contain;
     }
     .tv-brand-name {
-      font-size: clamp(22px, 3.6vmin, 42px);
-      font-weight: 900;
-      letter-spacing: -0.5px;
+      font-size: clamp(22px, 3.6vmin, 40px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #f4f5f7;
     }
     .tv-brand-name span.accent {
-      background: linear-gradient(135deg, #00f0ff, #d946ef);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      color: #e8a838;
     }
     .tv-pairing-grid {
       display: flex;
@@ -708,23 +707,22 @@
       gap: 1.4vmin;
     }
     .tv-code-label {
-      font-size: clamp(13px, 1.9vmin, 20px);
-      color: #94a3b8;
+      font-size: clamp(12px, 1.7vmin, 16px);
+      color: #8e95a2;
       text-transform: uppercase;
-      letter-spacing: 2px;
+      letter-spacing: 0.14em;
       font-weight: 700;
     }
     .tv-code-digits {
       font-family: 'Inter', monospace;
-      font-size: clamp(44px, 9vmin, 92px);
-      font-weight: 900;
+      font-size: clamp(44px, 9vmin, 88px);
+      font-weight: 800;
       letter-spacing: 0.25em;
       padding: 1.4vmin 3.4vmin 1.4vmin 4.2vmin;
-      border-radius: 18px;
-      background: rgba(0, 240, 255, 0.08);
-      border: 2px solid rgba(0, 240, 255, 0.55);
-      color: #00f0ff;
-      text-shadow: 0 0 24px rgba(0, 240, 255, 0.5);
+      border-radius: 14px;
+      background: #181b20;
+      border: 1px solid rgba(232, 168, 56, 0.45);
+      color: #e8a838;
     }
     .tv-instructions {
       font-size: clamp(14px, 2vmin, 20px);

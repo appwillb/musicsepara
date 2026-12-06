@@ -17,7 +17,8 @@
   <link rel="icon" href="favicon.ico">
   <title>tunemusic • Teleprompter de Show & Áudio Studio</title>
   <link rel="stylesheet" href="fonts/fonts.css">
-  <link rel="stylesheet" href="styles.css?v=20261205-6">
+  <link rel="stylesheet" href="styles.css?v=20261206-1">
+  <link rel="stylesheet" href="studio_pro.css?v=20261206-1">
 </head>
 <body>
 
@@ -30,10 +31,10 @@
           <div class="topbar-brand" onclick="showScreen('homeScreen');" title="Ir para o Painel Central">
             <img src="LOGO_SYMBOL.png" alt="tunemusic" style="width: 32px; height: 32px; border-radius: 8px; object-fit: contain;">
             <div class="studio-brand-text">
-              <span class="brand-name" style="font-weight: 900; letter-spacing: -0.5px;">
-                <span style="color: #ffffff;">tune</span><span style="background: linear-gradient(135deg, #00f0ff, #d946ef); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">music</span>
+              <span class="brand-name">
+                <span style="color: #f4f5f7;">tune</span><span class="brand-accent">music</span>
               </span>
-              <span class="brand-sub">TELEPROMPTER DE SHOW</span>
+              <span class="brand-sub">STUDIO PRO</span>
             </div>
           </div>
 
@@ -51,16 +52,20 @@
 
         <div class="topbar-right">
           <button type="button" id="topbarColorSettingsBtn" class="topbar-action-btn btn-topbar-colors" onclick="openDisplaySettingsModal();" title="Mudar cor da fonte, tamanho e estilo da letra">
-            <span>🎨</span> <span>Cor / Fonte</span>
+            <svg class="sp-ico sp-ico-sm" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+            <span>Cor / Fonte</span>
           </button>
-          <button type="button" id="tvCastTopBtn" class="topbar-action-btn btn-topbar-tvcast" onclick="openTvCastModal();" title="Espelhar Telão em Smart TV / Celular sem cabo">
-            <span>📺</span> <span id="tvCastTopLabel">Conectar TV</span>
+          <button type="button" id="tvCastTopBtn" class="topbar-action-btn btn-topbar-tvcast" onclick="openTvCastModal();" title="Monitor HDMI, Espelhamento e Smart TV">
+            <svg class="sp-ico sp-ico-sm" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/></svg>
+            <span id="tvCastTopLabel">Conectar TV</span>
           </button>
           <button type="button" class="topbar-action-btn btn-topbar-hdmi" onclick="if(window.api && window.api.startPresentation) window.api.startPresentation(); else window.open('/presentation', '_blank');" title="Conectar Telão de Palco via HDMI / Segunda Tela">
-            <span>🖥️</span> <span>Telão HDMI</span>
+            <svg class="sp-ico sp-ico-sm" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            <span>Telão HDMI</span>
           </button>
           <button type="button" class="topbar-action-btn btn-topbar-fs" onclick="toggleAppFullscreen();" title="Alternar Tela Cheia (F11)">
-            <span>⛶</span> <span>Tela Cheia</span>
+            <svg class="sp-ico sp-ico-sm" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+            <span>Tela Cheia</span>
           </button>
 
           <!-- STATUS DA CONTA TUNEMUSIC (CLIQUE PARA VER CERTIFICADO DA LICENÇA) -->
@@ -97,101 +102,95 @@
             <!-- HERO BANNER WORKSTATION -->
             <div class="dash-hero">
               <div class="dash-hero-info">
-                <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 12px;">
-                  <img src="LOGO.png" alt="tunemusic" style="height: 72px; object-fit: contain; filter: drop-shadow(0 4px 18px rgba(0, 240, 255, 0.3));">
+                <div class="dash-hero-kicker">
+                  <span style="width:6px;height:6px;border-radius:50%;background:#22c55e;display:inline-block;"></span>
+                  <span>TUNEMUSIC STUDIO PRO</span>
                 </div>
-                <p>Ambiente integrado para teleprompter de palco ao vivo, geração de vídeo sincronizado e suíte profissional de áudio.</p>
+                <h1 class="dash-hero-title">Palco ao vivo e estúdio no mesmo controle.</h1>
+                <p>Teleprompter sincronizado em tempo real, gestão de repertórios por blocos, vídeo MP4 e ferramentas profissionais de áudio.</p>
               </div>
               <div class="dash-hero-actions">
                 <button type="button" id="homeStartShowBtn" class="dash-btn-primary" onclick="if(typeof openLiveShowPicker==='function')openLiveShowPicker();else showScreen('liveShowScreen');">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                  <svg class="sp-ico sp-ico-sm" viewBox="0 0 24 24" style="fill:currentColor;stroke:none;"><polygon points="6 3 20 12 6 21 6 3"/></svg>
                   <span>Iniciar Show Ao Vivo</span>
                 </button>
-                <button type="button" class="dash-btn-cyan" onclick="openAudioTool('/pt/pitch', 'Mudar Tom & BPM');">
-                  <span>🎵</span>
-                  <span>Mudar Tom & BPM</span>
+                <button type="button" class="dash-btn-cyan" onclick="showScreen('repertoireScreen');">
+                  <svg class="sp-ico sp-ico-sm" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                  <span>Meus Shows</span>
                 </button>
-                <button type="button" id="startPresentationBtn" class="sidebar-footer-btn btn-hdmi" style="padding: 12px 18px; font-size: 0.9rem;" onclick="if(window.api && window.api.startPresentation) window.api.startPresentation(); else window.open('/presentation', '_blank');">
-                  <span>🖥️</span>
-                  <span>Conectar Telão HDMI</span>
+                <button type="button" id="startPresentationBtn" class="sidebar-footer-btn btn-hdmi" style="padding: 12px 18px; font-size: 0.9rem;" onclick="openTvCastModal();">
+                  <svg class="sp-ico sp-ico-sm" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/></svg>
+                  <span>Monitor / TV</span>
                 </button>
                 <div id="presentationError" class="presentation-error hidden"></div>
               </div>
             </div>
 
-            <!-- SEÇÃO 1: SUÍTE DE PALCO & SHOW AO VIVO (8 MÓDULOS STAGEPROMPTER) -->
+            <!-- SEÇÃO 1: SUÍTE DE PALCO & SHOW AO VIVO (8 MÓDULOS) -->
             <div class="dash-section dash-section-stage">
               <div class="dash-section-head">
                 <h2>
-                  <span>📺</span>
+                  <svg class="sp-ico" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
                   <span>Suíte de Palco & Show Ao Vivo</span>
                 </h2>
-                <span class="dash-section-badge badge-stage">8 Módulos de Palco</span>
+                <span class="dash-section-badge badge-stage">8 Módulos</span>
               </div>
 
               <div class="dash-cards-grid">
-                <!-- Card 1: Teleprompter Ao Vivo -->
                 <div class="dash-card stage-card" onclick="if(typeof openLiveShowPicker==='function')openLiveShowPicker();else showScreen('liveShowScreen');">
-                  <div class="dash-card-icon" style="color: #10b981; background: rgba(16, 185, 129, 0.1);">📺</div>
+                  <div class="dash-card-icon"><svg class="sp-ico sp-ico-lg" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg></div>
                   <div class="dash-card-title">Teleprompter Ao Vivo</div>
                   <div class="dash-card-desc">Exibição de letras em alta nitidez com rolagem suave, estrofes sincronizadas e controle de palco.</div>
-                  <span class="dash-card-tag" style="color: #10b981;">Modo Palco</span>
+                  <span class="dash-card-tag">Modo Palco</span>
                 </div>
 
-                <!-- Card 2: Repertório & Shows -->
                 <div class="dash-card stage-card" onclick="showScreen('repertoireScreen');">
-                  <div class="dash-card-icon" style="color: #3b82f6; background: rgba(59, 130, 246, 0.1);">📋</div>
+                  <div class="dash-card-icon"><svg class="sp-ico sp-ico-lg" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></div>
                   <div class="dash-card-title">Repertório & Setlists</div>
-                  <div class="dash-card-desc">Monte o setlist do show por blocos temáticos, organize a ordem das músicas e controle o tempo.</div>
-                  <span class="dash-card-tag" style="color: #3b82f6;">Setlist Builder</span>
+                  <div class="dash-card-desc">Monte o setlist do show por blocos temáticos, organize a ordem das músicas e personalize cores.</div>
+                  <span class="dash-card-tag">Setlist Builder</span>
                 </div>
 
-                <!-- Card 3: Buscar Letras -->
                 <div class="dash-card stage-card" onclick="showScreen('searchScreen');">
-                  <div class="dash-card-icon" style="color: #00f0ff; background: rgba(0, 240, 255, 0.1);">🔍</div>
+                  <div class="dash-card-icon"><svg class="sp-ico sp-ico-lg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
                   <div class="dash-card-title">Buscar Letras Online</div>
-                  <div class="dash-card-desc">Pesquisa ultra rápida na nuvem: encontre a letra completa e formatada de qualquer música.</div>
-                  <span class="dash-card-tag" style="color: #00f0ff;">Auto Formatação</span>
+                  <div class="dash-card-desc">Pesquisa rápida na nuvem: encontre a letra completa e formatada de qualquer música.</div>
+                  <span class="dash-card-tag">Catálogo Global</span>
                 </div>
 
-                <!-- Card 4: Minhas Músicas -->
                 <div class="dash-card stage-card" id="homeMySongsCard" onclick="showScreen('mySongsScreen');">
-                  <div class="dash-card-icon" style="color: #f59e0b; background: rgba(245, 158, 11, 0.1);">📁</div>
+                  <div class="dash-card-icon"><svg class="sp-ico sp-ico-lg" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
                   <div class="dash-card-title">Minhas Músicas</div>
-                  <div class="dash-card-desc">Biblioteca local de letras armazenadas no dispositivo, com backup e acesso 100% offline.</div>
-                  <span class="dash-card-tag" style="color: #f59e0b;">Offline Ready</span>
+                  <div class="dash-card-desc">Biblioteca local de letras salvas no dispositivo, com backup e acesso imediato offline.</div>
+                  <span class="dash-card-tag">Biblioteca Local</span>
                 </div>
 
-                <!-- Card 5: Telão HDMI / TV -->
                 <div class="dash-card stage-card" onclick="openTvCastModal();">
-                  <div class="dash-card-icon" style="color: #eab308; background: rgba(234, 179, 8, 0.1);">🖥️</div>
+                  <div class="dash-card-icon"><svg class="sp-ico sp-ico-lg" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/></svg></div>
                   <div class="dash-card-title">Telão HDMI / TV</div>
-                  <div class="dash-card-desc">Espelhamento automático em tela cheia para retorno de músicos, TV de palco ou painéis LED.</div>
-                  <span class="dash-card-tag" style="color: #eab308;">Zero Latência</span>
+                  <div class="dash-card-desc">Envie o telão para 2º monitor HDMI, espelhamento limpo de palco, Chromecast ou Smart TV.</div>
+                  <span class="dash-card-tag">Saída de Vídeo</span>
                 </div>
 
-                <!-- Card 6: Mensagens & Patrocinadores -->
                 <div class="dash-card stage-card" onclick="showScreen('messagesScreen');">
-                  <div class="dash-card-icon" style="color: #06b6d4; background: rgba(6, 182, 212, 0.1);">💬</div>
+                  <div class="dash-card-icon"><svg class="sp-ico sp-ico-lg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
                   <div class="dash-card-title">Mensagens & Avisos</div>
                   <div class="dash-card-desc">Exiba agradecimentos, patrocinadores e avisos no telão instantaneamente durante o show.</div>
-                  <span class="dash-card-tag" style="color: #06b6d4;">Transmissão Telão</span>
+                  <span class="dash-card-tag">Comunicação</span>
                 </div>
 
-                <!-- Card 7: Gerar Vídeo MP4 -->
                 <div class="dash-card stage-card" id="homeVideoCard" onclick="triggerVideoExport();">
-                  <div class="dash-card-icon" style="color: #ef4444; background: rgba(239, 68, 68, 0.1);">🎬</div>
+                  <div class="dash-card-icon"><svg class="sp-ico sp-ico-lg" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg></div>
                   <div class="dash-card-title">Gerar Vídeo MP4</div>
                   <div class="dash-card-desc">Renderize o teleprompter em vídeo MP4 sincronizado para rodar em DAWs (Reaper, Pro Tools).</div>
-                  <span class="dash-card-tag" style="color: #ef4444;">Vídeo Sync</span>
+                  <span class="dash-card-tag">Exportação MP4</span>
                 </div>
 
-                <!-- Card 8: Transcrição IA -->
                 <div class="dash-card stage-card" id="homeTranscribeCard" onclick="triggerAudioTranscription();">
-                  <div class="dash-card-icon" style="color: #8b5cf6; background: rgba(139, 92, 246, 0.1);">🎙️</div>
+                  <div class="dash-card-icon"><svg class="sp-ico sp-ico-lg" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></div>
                   <div class="dash-card-title">Transcrição IA</div>
-                  <div class="dash-card-desc">Músicas inéditas ou ensaios gravados? A inteligência artificial transcreve e estrutura a letra.</div>
-                  <span class="dash-card-tag" style="color: #8b5cf6;">Voz para Texto</span>
+                  <div class="dash-card-desc">Músicas inéditas ou ensaios gravados? A IA transcreve e estrutura a letra automaticamente.</div>
+                  <span class="dash-card-tag">Áudio para Texto</span>
                 </div>
               </div>
             </div>
@@ -200,51 +199,46 @@
             <div class="dash-section dash-section-audio">
               <div class="dash-section-head">
                 <h2>
-                  <span>🎧</span>
+                  <svg class="sp-ico" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
                   <span>Suíte de Áudio</span>
                 </h2>
-                <span class="dash-section-badge badge-audio">5 Ferramentas Integradas</span>
+                <span class="dash-section-badge badge-audio">5 Ferramentas</span>
               </div>
 
               <div class="dash-cards-grid">
-                <!-- Card 1: Pitch & Speed -->
                 <div class="dash-card" onclick="openAudioTool('/pt/pitch', 'Mudar Tom & Velocidade');">
-                  <div class="dash-card-icon" style="color: #38bdf8; background: rgba(56, 189, 248, 0.1);">🎵</div>
+                  <div class="dash-card-icon"><svg class="sp-ico sp-ico-lg" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></div>
                   <div class="dash-card-title">Mudar Tom & BPM</div>
-                  <div class="dash-card-desc">Ajuste o tom musical em semitons e a velocidade de reprodução com algoritmo WebAssembly SoundTouch.</div>
-                  <span class="dash-card-tag" style="color: #38bdf8;">WASM SoundTouch</span>
+                  <div class="dash-card-desc">Ajuste o tom musical em semitons e a velocidade de reprodução preservando fidelidade.</div>
+                  <span class="dash-card-tag">Pitch & Tempo</span>
                 </div>
 
-                <!-- Card 2: Key & BPM Finder -->
                 <div class="dash-card" onclick="openAudioTool('/pt/key-bpm-finder', 'Detector de Tom e BPM');">
-                  <div class="dash-card-icon" style="color: #f59e0b; background: rgba(245, 158, 11, 0.1);">⚡</div>
+                  <div class="dash-card-icon"><svg class="sp-ico sp-ico-lg" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
                   <div class="dash-card-title">Detector Tom e BPM</div>
-                  <div class="dash-card-desc">Análise espectral inteligente de acordes e batimentos por minuto via motor Essentia DSP.</div>
-                  <span class="dash-card-tag" style="color: #f59e0b;">Essentia DSP</span>
+                  <div class="dash-card-desc">Análise espectral de escala harmônica e batimentos por minuto de qualquer faixa.</div>
+                  <span class="dash-card-tag">Análise DSP</span>
                 </div>
 
-                <!-- Card 3: Audio Cutter -->
                 <div class="dash-card" onclick="openAudioTool('/pt/cutter', 'Cortador de Áudio');">
-                  <div class="dash-card-icon" style="color: #ec4899; background: rgba(236, 72, 153, 0.1);">✂️</div>
+                  <div class="dash-card-icon"><svg class="sp-ico sp-ico-lg" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg></div>
                   <div class="dash-card-title">Cortador de Áudio</div>
-                  <div class="dash-card-desc">Edição precisa de faixas, remoção de introduções longas e corte com precisão milimétrica.</div>
-                  <span class="dash-card-tag" style="color: #ec4899;">Waveform Editor</span>
+                  <div class="dash-card-desc">Edição precisa de faixas, remoção de introduções longas e corte por forma de onda.</div>
+                  <span class="dash-card-tag">Editor de Faixa</span>
                 </div>
 
-                <!-- Card 4: Audio Joiner -->
                 <div class="dash-card" onclick="openAudioTool('/pt/joiner', 'Juntar Áudios');">
-                  <div class="dash-card-icon" style="color: #10b981; background: rgba(16, 185, 129, 0.1);">🔗</div>
+                  <div class="dash-card-icon"><svg class="sp-ico sp-ico-lg" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>
                   <div class="dash-card-title">Juntar Áudios</div>
-                  <div class="dash-card-desc">Combine múltiplas músicas, medleys e vinhetas em um único arquivo contínuo sem emendas.</div>
-                  <span class="dash-card-tag" style="color: #10b981;">Medley & Join</span>
+                  <div class="dash-card-desc">Combine múltiplas músicas, medleys e vinhetas em um único arquivo contínuo.</div>
+                  <span class="dash-card-tag">Medley & Mix</span>
                 </div>
 
-                <!-- Card 5: Voice Recorder -->
                 <div class="dash-card" onclick="openAudioTool('/pt/voice-recorder', 'Gravador de Voz');">
-                  <div class="dash-card-icon" style="color: #06b6d4; background: rgba(6, 182, 212, 0.1);">🎙️</div>
+                  <div class="dash-card-icon"><svg class="sp-ico sp-ico-lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></div>
                   <div class="dash-card-title">Gravador de Voz</div>
-                  <div class="dash-card-desc">Grave áudios, ensaios e ideias melódicas com redução de ruído integrada e alta definição.</div>
-                  <span class="dash-card-tag" style="color: #06b6d4;">HD Studio Mic</span>
+                  <div class="dash-card-desc">Grave ensaios e ideias melódicas com captura limpa e redução de ruído integrada.</div>
+                  <span class="dash-card-tag">Gravação HD</span>
                 </div>
               </div>
             </div>
@@ -1987,24 +1981,24 @@
   <!-- BARRA DE NAVEGAÇÃO INFERIOR PARA CELULAR (ESTILO APP NATIVO) -->
   <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Navegação Mobile">
     <button type="button" class="mbn-item active" data-screen="homeScreen" onclick="showScreen('homeScreen');">
-      <span class="mbn-ico">🏠</span>
+      <svg class="sp-ico" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
       <span class="mbn-txt">Início</span>
     </button>
     <button type="button" class="mbn-item" data-screen="repertoireScreen" onclick="showScreen('repertoireScreen');">
-      <span class="mbn-ico">📋</span>
+      <svg class="sp-ico" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
       <span class="mbn-txt">Shows</span>
     </button>
     <button type="button" class="mbn-item" data-screen="liveShowScreen" onclick="if(typeof openLiveShowPicker==='function')openLiveShowPicker();else showScreen('liveShowScreen');">
-      <span class="mbn-ico">▶️</span>
+      <svg class="sp-ico" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>
       <span class="mbn-txt">Ao Vivo</span>
     </button>
     <button type="button" class="mbn-item" data-screen="colors" onclick="openDisplaySettingsModal();">
-      <span class="mbn-ico">🎨</span>
+      <svg class="sp-ico" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
       <span class="mbn-txt">Cores</span>
     </button>
     <button type="button" class="mbn-item" data-screen="tv" onclick="openTvCastModal();">
-      <span class="mbn-ico">📺</span>
-      <span class="mbn-txt">TV</span>
+      <svg class="sp-ico" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/></svg>
+      <span class="mbn-txt">Telão</span>
     </button>
   </nav>
 
