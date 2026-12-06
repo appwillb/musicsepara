@@ -1392,54 +1392,81 @@
     </div>
   </div>
 
-  <!-- MODAL DE ATIVAÇÃO DE LICENÇA (BLOQUEIO 1 PC / ANTI-PIRATARIA) -->
+  <!-- MODAL DE ACESSO / ATIVAÇÃO (CONTA DO ARTISTA 1 PC + 1 CELULAR OU CHAVE SERIAL) -->
   <div id="licenseActivationModal" class="license-modal-overlay hidden">
     <div class="license-modal-card">
       <div class="lic-modal-header">
         <div class="lic-brand-wrap">
           <img src="LOGO.png" alt="tunemusic Pro" class="lic-brand-logo">
-          <span class="lic-badge-pro">PRO WORKSTATION</span>
+          <span class="lic-badge-pro">STUDIO PRO</span>
         </div>
-        <h2 class="lic-modal-title">Ativação Obrigatória de Licença</h2>
-        <p class="lic-modal-desc">
-          Este software é protegido por tecnologia anti-pirataria e bloqueio criptográfico por hardware (1 PC).
-          Para liberar seu acesso total, informe o <strong>ID do Computador</strong> abaixo ao administrador para receber sua chave.
+        <h2 class="lic-modal-title">Acesso tunemusic Studio Pro</h2>
+        <p class="lic-modal-desc" id="licModalSubDesc">
+          Entre com sua <strong>Conta de Artista</strong> para usar no Notebook e no Celular com repertório sincronizado na nuvem (1 PC + 1 Celular).
         </p>
       </div>
 
+      <!-- Abas: Conta do Artista vs Chave Serial -->
+      <div style="display:flex;gap:8px;margin:0 0 14px;">
+        <button type="button" id="tabBtnAccount" onclick="switchAuthTab('account');" style="flex:1;padding:10px;border-radius:8px;border:1px solid rgba(232,168,56,0.45);background:rgba(232,168,56,0.14);color:#e8a838;font-weight:700;font-size:0.84rem;cursor:pointer;">Conta (PC + Celular)</button>
+        <button type="button" id="tabBtnSerial" onclick="switchAuthTab('serial');" style="flex:1;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:#181b20;color:#9aa1ae;font-weight:600;font-size:0.84rem;cursor:pointer;">Chave Serial (TM-...)</button>
+      </div>
+
       <div class="lic-modal-body">
-        <!-- SEÇÃO DO ID DO COMPUTADOR -->
-        <div class="lic-hwid-box">
-          <div class="lic-hwid-label">
-            <span>🖥️ ID DO SEU COMPUTADOR (HWID)</span>
-            <span class="lic-hwid-sub">Envie este código para receber sua chave</span>
-          </div>
-          <div class="lic-hwid-display-row">
-            <input type="text" id="licMachineIdInput" class="lic-hwid-input" readonly value="Carregando ID...">
-            <button type="button" id="licCopyHwidBtn" class="lic-btn-copy" onclick="copyMachineHwid();" title="Copiar ID para a Área de Transferência">
-              <span id="licCopyIcon">📋</span>
-              <span id="licCopyText">Copiar ID</span>
+        <!-- ABA 1: LOGIN CONTA DO ARTISTA -->
+        <div id="authPaneAccount">
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div>
+              <label for="accLoginInput" class="lic-key-label">E-MAIL OU WHATSAPP</label>
+              <input type="text" id="accLoginInput" placeholder="Ex: cantor@email.com ou 62999999999" autocomplete="username" style="width:100%;padding:12px;box-sizing:border-box;font-size:0.95rem;">
+            </div>
+            <div>
+              <label for="accPassInput" class="lic-key-label">SENHA</label>
+              <input type="password" id="accPassInput" placeholder="Digite sua senha" autocomplete="current-password" style="width:100%;padding:12px;box-sizing:border-box;font-size:0.95rem;" onkeydown="if(event.key==='Enter'){event.preventDefault();submitArtistAccountLogin(false);}">
+            </div>
+            <div id="accFeedbackMsg" class="lic-feedback-msg hidden"></div>
+            <div id="accSwapConfirmBox" class="hidden" style="padding:10px 12px;border-radius:8px;background:rgba(232,168,56,0.12);border:1px solid rgba(232,168,56,0.4);font-size:0.82rem;color:#f4f5f7;">
+              <div id="accSwapConfirmText" style="margin-bottom:8px;"></div>
+              <button type="button" class="lic-btn-activate" style="width:100%;padding:9px;font-size:0.85rem;" onclick="submitArtistAccountLogin(true);">Sim, substituir aparelho anterior</button>
+            </div>
+            <button type="button" id="accLoginSubmitBtn" class="lic-btn-activate" onclick="submitArtistAccountLogin(false);">
+              Entrar no tunemusic Pro
             </button>
           </div>
         </div>
 
-        <!-- SEÇÃO DA CHAVE DE ATIVAÇÃO -->
-        <div class="lic-key-box">
-          <label for="licKeyInput" class="lic-key-label">🔑 CHAVE DE ATIVAÇÃO (TM-...)</label>
-          <textarea id="licKeyInput" class="lic-key-textarea" placeholder="Cole aqui a chave de ativação fornecida (começa com TM-...)" rows="3" spellcheck="false"></textarea>
-          <div id="licFeedbackMsg" class="lic-feedback-msg hidden"></div>
-        </div>
+        <!-- ABA 2: CHAVE SERIAL LEGADA (HWID + TM-...) -->
+        <div id="authPaneSerial" class="hidden">
+          <div class="lic-hwid-box">
+            <div class="lic-hwid-label">
+              <span>ID DO DISPOSITIVO (HWID)</span>
+              <span class="lic-hwid-sub">Envie este código para receber sua chave serial</span>
+            </div>
+            <div class="lic-hwid-display-row">
+              <input type="text" id="licMachineIdInput" class="lic-hwid-input" readonly value="Carregando ID...">
+              <button type="button" id="licCopyHwidBtn" class="lic-btn-copy" onclick="copyMachineHwid();" title="Copiar ID para a Área de Transferência">
+                <span id="licCopyIcon">📋</span>
+                <span id="licCopyText">Copiar ID</span>
+              </button>
+            </div>
+          </div>
 
-        <!-- BOTÃO DE ATIVAÇÃO -->
-        <div class="lic-actions">
-          <button type="button" id="licActivateBtn" class="lic-btn-activate" onclick="submitLicenseActivation();">
-            <span id="licActSpinner" class="lic-spinner hidden"></span>
-            <span id="licActBtnText">🚀 Ativar tunemusic Pro Agora</span>
-          </button>
+          <div class="lic-key-box">
+            <label for="licKeyInput" class="lic-key-label">CHAVE DE ATIVAÇÃO (TM-...)</label>
+            <textarea id="licKeyInput" class="lic-key-textarea" placeholder="Cole aqui a chave de ativação fornecida (começa com TM-...)" rows="3" spellcheck="false"></textarea>
+            <div id="licFeedbackMsg" class="lic-feedback-msg hidden"></div>
+          </div>
+
+          <div class="lic-actions">
+            <button type="button" id="licActivateBtn" class="lic-btn-activate" onclick="submitLicenseActivation();">
+              <span id="licActSpinner" class="lic-spinner hidden"></span>
+              <span id="licActBtnText">Ativar Chave Serial</span>
+            </button>
+          </div>
         </div>
 
         <div class="lic-footer-note">
-          <span>🔒 Criptografia HMAC-SHA256 • Bloqueio Permanente por Placa-Mãe e Processador</span>
+          <span>Proteção Anti-Compartilhamento • 1 PC + 1 Celular • 1 Palco Ativo por Vez</span>
         </div>
       </div>
     </div>
@@ -1492,7 +1519,7 @@
     </div>
   </div>
 
-  <script src="stageprompter_api.js?v=20261205-3"></script>
+  <script src="stageprompter_api.js?v=20261206-2"></script>
   <script src="renderer.js"></script>
   <script src="vocal_remover.js"></script>
 
@@ -1903,6 +1930,108 @@
           alert('Erro ao desativar: ' + e.message);
         }
       };
+
+      // Switch between Artist Account Login & Serial Key tabs
+      window.switchAuthTab = function(tab) {
+        const pAcc = document.getElementById('authPaneAccount');
+        const pSer = document.getElementById('authPaneSerial');
+        const bAcc = document.getElementById('tabBtnAccount');
+        const bSer = document.getElementById('tabBtnSerial');
+        const isAcc = tab !== 'serial';
+        if (pAcc) pAcc.classList.toggle('hidden', !isAcc);
+        if (pSer) pSer.classList.toggle('hidden', isAcc);
+        if (bAcc) {
+          bAcc.style.background = isAcc ? 'rgba(232,168,56,0.14)' : '#181b20';
+          bAcc.style.color = isAcc ? '#e8a838' : '#9aa1ae';
+          bAcc.style.borderColor = isAcc ? 'rgba(232,168,56,0.45)' : 'rgba(255,255,255,0.1)';
+        }
+        if (bSer) {
+          bSer.style.background = !isAcc ? 'rgba(232,168,56,0.14)' : '#181b20';
+          bSer.style.color = !isAcc ? '#e8a838' : '#9aa1ae';
+          bSer.style.borderColor = !isAcc ? 'rgba(232,168,56,0.45)' : 'rgba(255,255,255,0.1)';
+        }
+      };
+
+      window.submitArtistAccountLogin = async function(forceReplace) {
+        const loginEl = document.getElementById('accLoginInput');
+        const passEl = document.getElementById('accPassInput');
+        const fb = document.getElementById('accFeedbackMsg');
+        const swapBox = document.getElementById('accSwapConfirmBox');
+        const swapText = document.getElementById('accSwapConfirmText');
+        const btn = document.getElementById('accLoginSubmitBtn');
+
+        const login = (loginEl ? loginEl.value : '').trim();
+        const password = passEl ? passEl.value : '';
+        if (!login || !password) {
+          if (fb) {
+            fb.className = 'lic-feedback-msg error';
+            fb.textContent = 'Informe seu e-mail/WhatsApp e senha.';
+            fb.classList.remove('hidden');
+          }
+          return;
+        }
+        if (swapBox) swapBox.classList.add('hidden');
+        if (btn) { btn.disabled = true; btn.textContent = 'Autenticando...'; }
+
+        try {
+          const res = await window.api.loginArtistAccount(login, password, !!forceReplace);
+          if (res && res.ok) {
+            if (fb) {
+              fb.className = 'lic-feedback-msg success';
+              fb.textContent = 'Acesso liberado! Sincronizando seu repertório...';
+              fb.classList.remove('hidden');
+            }
+            setTimeout(() => {
+              window.checkLicenseState();
+              if (typeof loadRepertoire === 'function') {
+                try { loadRepertoire(); } catch (e) {}
+              }
+            }, 350);
+          } else if (res && res.code === 'DEVICE_LIMIT' && res.can_swap) {
+            if (swapText) swapText.textContent = res.detail || res.error;
+            if (swapBox) swapBox.classList.remove('hidden');
+            if (fb) fb.classList.add('hidden');
+          } else {
+            if (fb) {
+              fb.className = 'lic-feedback-msg error';
+              fb.textContent = (res && (res.detail || res.error)) || 'Login ou senha inválidos.';
+              fb.classList.remove('hidden');
+            }
+          }
+        } catch (err) {
+          if (fb) {
+            fb.className = 'lic-feedback-msg error';
+            fb.textContent = 'Erro de conexão: ' + err.message;
+            fb.classList.remove('hidden');
+          }
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = 'Entrar no tunemusic Pro'; }
+        }
+      };
+
+      // Single-session anti-sharing heartbeat (checks every 30s when logged in with Artist Account)
+      setInterval(async () => {
+        const tok = localStorage.getItem('tunemusic_account_token');
+        if (!tok) return;
+        try {
+          const res = await fetch('/api/auth/session', {
+            cache: 'no-store',
+            headers: { 'X-Account-Token': tok }
+          });
+          if (res.status === 401) {
+            const data = await res.json().catch(() => ({}));
+            localStorage.removeItem('tunemusic_account_token');
+            localStorage.removeItem('tunemusic_account_cache');
+            window.checkLicenseState();
+            const fb = document.getElementById('accFeedbackMsg');
+            if (fb) {
+              fb.className = 'lic-feedback-msg error';
+              fb.textContent = data.message || 'Sua conta foi aberta em outro aparelho. Apenas 1 palco ativo por vez.';
+              fb.classList.remove('hidden');
+            }
+          }
+        } catch (e) {}
+      }, 30000);
 
       // Check license on startup
       window.checkLicenseState();

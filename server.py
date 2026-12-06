@@ -75,6 +75,10 @@ from license_engine import (
     remove_license,
     verify_license_key
 )
+from account_engine import (
+    authenticate_account,
+    validate_active_session,
+)
 
 # =============================================================================
 # 0. CRYPTOGRAPHIC HARDWARE LICENSING & ANTI-PIRACY GATEKEEPER
@@ -86,6 +90,7 @@ async def license_gatekeeper_middleware(request, call_next):
     # Allow license management endpoints, admin panel, installer download, static assets, media, and UI shells
     if (
         path.startswith("/api/license")
+        or path.startswith("/api/auth")
         or path.startswith("/api/tv")
         or path.startswith("/admin")
         or path.startswith("/api/admin")
@@ -106,6 +111,26 @@ async def license_gatekeeper_middleware(request, call_next):
     
     # Enforce license for heavy processing & data operations
     if path.startswith("/split/tracks") or path.startswith("/api/stageprompter/video") or (path.startswith("/api/stageprompter/") and request.method in ("POST", "PUT", "DELETE")):
+        # 1. Check Artist Account session token first (1 PC + 1 Mobile, single live session)
+        acc_token = (request.headers.get("x-account-token") or "").strip()
+        if not acc_token:
+            auth_h = (request.headers.get("authorization") or "").strip()
+            if auth_h.startswith("Bearer TMACC-"):
+                acc_token = auth_h[7:].strip()
+        if acc_token:
+            ok_acc, msg_acc, info_acc = validate_active_session(acc_token)
+            if ok_acc:
+                return await call_next(request)
+            if msg_acc == "SESSION_REPLACED":
+                return JSONResponse(
+                    status_code=401,
+                    content={
+                        "code": "SESSION_REPLACED",
+                        "detail": (info_acc or {}).get("message", "Sua conta foi aberta em outro aparelho."),
+                        "active_device_name": (info_acc or {}).get("active_device_name", ""),
+                    }
+                )
+
         is_licensed, info = load_installed_license()
         if not is_licensed:
             # Check client header (for Web clients or remote requests)
@@ -136,8 +161,106 @@ async def download_installer():
     return RedirectResponse(url=OFFICIAL_INSTALLER_URL, status_code=302)
 
 
+@app.post("/api/auth/login")
+async def artist_account_login(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Payload JSON inválido.")
+
+    ok, msg, data = authenticate_account(
+        login=body.get("login", ""),
+        password=body.get("password", ""),
+        device_id=body.get("device_id", ""),
+        device_type=body.get("device_type", "desktop"),
+        device_name=body.get("device_name", ""),
+        force_replace=bool(body.get("force_replace", False)),
+    )
+    if not ok:
+        code = (data or {}).get("code", "AUTH_ERROR")
+        status = 409 if code in ("DEVICE_LIMIT", "SWAP_COOLDOWN") else 401
+        return JSONResponse(status_code=status, content={"ok": False, "error": msg, "code": code, **(data or {})})
+
+    return {"ok": True, "message": msg, **(data or {})}
+
+
+@app.get("/api/auth/session")
+async def artist_account_session(request: Request):
+    token = (request.headers.get("x-account-token") or request.query_params.get("token") or "").strip()
+    if not token:
+        auth_h = (request.headers.get("authorization") or "").strip()
+        if auth_h.startswith("Bearer TMACC-"):
+            token = auth_h[7:].strip()
+    if not token:
+        return JSONResponse(status_code=401, content={"ok": False, "licensed": False, "code": "NO_TOKEN"})
+
+    ok, msg, info = validate_active_session(token)
+    if not ok:
+        return JSONResponse(
+            status_code=401,
+            content={
+                "ok": False,
+                "licensed": False,
+                "code": (info or {}).get("code", "INVALID_SESSION"),
+                "message": (info or {}).get("message", msg),
+            },
+        )
+
+    exp_date = info.get("expires_at")
+    return {
+        "ok": True,
+        "licensed": True,
+        "pro": True,
+        "active": True,
+        "auth_mode": "account",
+        "account_id": info["account_id"],
+        "client": info["name"],
+        "nome": info["name"],
+        "login": info["login"],
+        "plan": info.get("plan", "Pro Mensal"),
+        "exp": exp_date if exp_date else "Vitalícia",
+        "expires": exp_date if exp_date else "Vitalícia",
+        "issued": (info.get("issued_at") or "")[:10] or "-",
+        "hwid": info.get("device_id", ""),
+        "device_type": info.get("device_type", "desktop"),
+        "devices": info.get("devices", {}),
+    }
+
+
 @app.get("/api/license/status")
 async def get_license_status(request: Request):
+    # 1. Check Artist Account session token first
+    acc_token = (request.headers.get("x-account-token") or request.query_params.get("token") or "").strip()
+    if acc_token:
+        ok_acc, msg_acc, info_acc = validate_active_session(acc_token)
+        if ok_acc and info_acc:
+            exp_date = info_acc.get("expires_at")
+            return {
+                "licensed": True,
+                "pro": True,
+                "active": True,
+                "auth_mode": "account",
+                "account_id": info_acc["account_id"],
+                "hwid": info_acc.get("device_id", ""),
+                "client": info_acc["name"],
+                "nome": info_acc["name"],
+                "login": info_acc["login"],
+                "plan": info_acc.get("plan", "Pro Mensal"),
+                "exp": exp_date if exp_date else "Vitalícia",
+                "expires": exp_date if exp_date else "Vitalícia",
+                "issued": (info_acc.get("issued_at") or "")[:10] or "-",
+                "devices": info_acc.get("devices", {}),
+            }
+        elif msg_acc == "SESSION_REPLACED":
+            return {
+                "licensed": False,
+                "pro": False,
+                "active": False,
+                "code": "SESSION_REPLACED",
+                "message": (info_acc or {}).get("message", "Sua conta foi aberta em outro aparelho."),
+                "hwid": (request.headers.get("x-license-hwid") or request.query_params.get("hwid") or "").strip(),
+            }
+
     client_key = (request.headers.get("x-license-key") or request.query_params.get("key") or "").strip()
     client_hwid = (request.headers.get("x-license-hwid") or request.query_params.get("hwid") or "").strip()
     

@@ -223,6 +223,25 @@ def text_to_blocks(raw_text: str) -> List[str]:
 
 # ----------------- REPERTOIRE ENDPOINTS ----------------- #
 def _client_data_file(request: Request, filename: str, fallback: Path) -> Path:
+    # 1. If authenticated with Artist Account token, sync repertoire across PC + Mobile via account_id!
+    acc_token = (request.headers.get("X-Account-Token") or "").strip()
+    if not acc_token:
+        auth_h = (request.headers.get("Authorization") or "").strip()
+        if auth_h.startswith("Bearer TMACC-"):
+            acc_token = auth_h[7:].strip()
+    if acc_token:
+        try:
+            from account_engine import decode_and_verify_token
+            ok_tok, _, payload = decode_and_verify_token(acc_token)
+            if ok_tok and payload and payload.get("account_id"):
+                safe_acc = re.sub(r"[^A-Za-z0-9_-]", "", str(payload["account_id"]))[:32]
+                if safe_acc:
+                    cdir = DATA_DIR / "clients" / f"acc_{safe_acc}"
+                    cdir.mkdir(parents=True, exist_ok=True)
+                    return cdir / filename
+        except Exception:
+            pass
+
     client_id = (request.headers.get("X-TuneMusic-Client") or request.query_params.get("client") or "").strip()
     safe = re.sub(r"[^A-Za-z0-9_-]", "", client_id)[:64]
     if safe:

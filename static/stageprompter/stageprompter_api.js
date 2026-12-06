@@ -209,8 +209,29 @@
     return hwid;
   }
 
+  function getAccountToken() {
+    return (localStorage.getItem('tunemusic_account_token') || '').trim();
+  }
+
+  function detectDeviceType() {
+    const ua = navigator.userAgent || '';
+    const isMob = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (window.innerWidth <= 900 && 'ontouchstart' in window);
+    return isMob ? 'mobile' : 'desktop';
+  }
+
+  function detectDeviceName() {
+    const ua = navigator.userAgent || '';
+    if (/iPhone/i.test(ua)) return 'iPhone';
+    if (/iPad/i.test(ua)) return 'iPad';
+    if (/Android/i.test(ua)) return 'Celular Android';
+    if (/Windows/i.test(ua)) return 'Windows PC';
+    if (/Macintosh/i.test(ua)) return 'Mac';
+    return detectDeviceType() === 'mobile' ? 'Celular' : 'Computador';
+  }
+
   function getAuthHeaders(extra) {
     const hwid = getOrCreateWebHwid();
+    const accToken = getAccountToken();
     let key = '';
     try {
       const raw = (localStorage.getItem('tunemusic_web_license') || '').trim();
@@ -224,14 +245,34 @@
       'X-TuneMusic-Client': hwid,
       'X-License-Hwid': hwid
     };
+    if (accToken) h['X-Account-Token'] = accToken;
     if (key) h['X-License-Key'] = key;
     return Object.assign(h, extra || {});
   }
 
   window.api = {
-    // 1. REPERTOIRE (Local-First + Per-Client Server Backup — never loses shows!)
+    // 1. REPERTOIRE (Cloud-Synced by Artist Account + Local-First Offline Fallback)
     readRepertorio: async () => {
       const STORAGE_KEY = 'tunemusic_repertoire_v1';
+      const accToken = getAccountToken();
+
+      // If logged into an Artist Account, pull latest cloud repertoire first (PC <-> Mobile sync!)
+      if (accToken) {
+        try {
+          const res = await fetch(`/api/stageprompter/repertoire?_t=${Date.now()}`, {
+            cache: 'no-store',
+            headers: getAuthHeaders()
+          });
+          if (res.ok) {
+            const cloud = await res.json();
+            if (cloud && Array.isArray(cloud.shows)) {
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cloud)); } catch (e) {}
+              return cloud;
+            }
+          }
+        } catch (e) {}
+      }
+
       try {
         const localRaw = localStorage.getItem(STORAGE_KEY);
         if (localRaw) {
@@ -246,7 +287,7 @@
         const hwid = getOrCreateWebHwid();
         const res = await fetch(`/api/stageprompter/repertoire?client=${encodeURIComponent(hwid)}&_t=${Date.now()}`, {
           cache: 'no-store',
-          headers: { 'X-TuneMusic-Client': hwid }
+          headers: getAuthHeaders()
         });
         const data = await res.json();
         if (data && Array.isArray(data.shows)) {
@@ -976,6 +1017,81 @@
 
     getEntitlements: async () => {
       const hwid = getOrCreateWebHwid();
+
+      // 1. Check Artist Account Session first (1 PC + 1 Mobile, single live session)
+      const accToken = getAccountToken();
+      if (accToken) {
+        try {
+          const res = await fetch('/api/auth/session', {
+            cache: 'no-store',
+            headers: { 'X-Account-Token': accToken }
+          });
+          const data = await res.json();
+          if (res.ok && data.ok && data.licensed) {
+            try { localStorage.setItem('tunemusic_account_cache', JSON.stringify(data)); } catch (e) {}
+            const expDate = (data.exp && data.exp !== 'Vitalícia') ? data.exp : null;
+            return {
+              licensed: true,
+              pro: true,
+              active: true,
+              auth_mode: 'account',
+              account_id: data.account_id,
+              nome: data.client || 'Artista Pro',
+              client: data.client || 'Artista Pro',
+              plan: data.plan || 'Pro Mensal',
+              login: data.login || '',
+              expires: expDate,
+              exp: expDate || 'Vitalícia',
+              issued: data.issued || '-',
+              expiracao: expDate ? `Válido até ${expDate}` : 'Vitalícia',
+              expiresDisplay: expDate ? `Válido até ${expDate}` : 'Vitalícia (Sem expiração)',
+              isLifetime: !expDate,
+              transcricoesTotal: 9999,
+              transcricoesUsadas: 0,
+              hwid: hwid,
+              devices: data.devices || {}
+            };
+          } else {
+            // Session replaced by another device, expired, or blocked!
+            localStorage.removeItem('tunemusic_account_token');
+            localStorage.removeItem('tunemusic_account_cache');
+            return {
+              licensed: false,
+              pro: false,
+              active: false,
+              code: data.code || 'INVALID_SESSION',
+              message: data.message || 'Sessão encerrada.',
+              nome: 'Não Ativado',
+              client: 'Não Ativado',
+              plan: 'Sem Licença',
+              expires: null,
+              exp: null,
+              hwid: hwid
+            };
+          }
+        } catch (e) {
+          // Offline grace fallback (7-day cached account session on stage without internet!)
+          try {
+            const cached = JSON.parse(localStorage.getItem('tunemusic_account_cache') || 'null');
+            if (cached && cached.licensed) {
+              return {
+                licensed: true,
+                pro: true,
+                active: true,
+                auth_mode: 'account',
+                nome: cached.client || 'Artista Pro',
+                client: cached.client || 'Artista Pro',
+                plan: cached.plan || 'Pro Mensal',
+                exp: cached.exp || 'Vitalícia',
+                expires: cached.expires || null,
+                issued: cached.issued || '-',
+                hwid: hwid
+              };
+            }
+          } catch (err) {}
+        }
+      }
+
       const stored = localStorage.getItem('tunemusic_web_license');
       if (!stored) {
         return {
@@ -1131,11 +1247,41 @@
       }
     },
 
+    loginArtistAccount: async (login, password, forceReplace) => {
+      const hwid = getOrCreateWebHwid();
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            login: (login || '').trim(),
+            password: password || '',
+            device_id: hwid,
+            device_type: detectDeviceType(),
+            device_name: detectDeviceName(),
+            force_replace: !!forceReplace
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok && data.token) {
+          localStorage.setItem('tunemusic_account_token', data.token);
+          const newEnt = await window.api.getEntitlements();
+          notifyEntitlements(newEnt);
+          return { ok: true, ...data };
+        }
+        return { ok: false, ...data, detail: data.error || data.detail || 'Falha ao entrar.' };
+      } catch (e) {
+        return { ok: false, detail: 'Erro de conexão: ' + e.message };
+      }
+    },
+
     deactivateLicense: async () => {
       localStorage.removeItem('tunemusic_web_license');
+      localStorage.removeItem('tunemusic_account_token');
+      localStorage.removeItem('tunemusic_account_cache');
       const lockedEnt = await window.api.getEntitlements();
       notifyEntitlements(lockedEnt);
-      return { ok: true, message: 'Licença desativada deste navegador com sucesso.' };
+      return { ok: true, message: 'Conta/Licença desconectada deste aparelho.' };
     },
 
     resetLicense: async () => {

@@ -19,6 +19,7 @@ from license_engine import (
     get_system_hwid,
     DATA_DIR
 )
+from account_engine import list_accounts, create_account, admin_update_account
 
 router = APIRouter()
 
@@ -181,6 +182,91 @@ async def create_license(data: GenerateRequest):
         "license": rec,
         "whatsapp_message": whatsapp_msg
     }
+
+
+class CreateAccountRequest(BaseModel):
+    name: str
+    login: str
+    password: str
+    plan_type: str = "mensal"  # mensal, anual, vitalicio, demo
+    admin_secret: str
+
+
+class AccountActionRequest(BaseModel):
+    action: str  # toggle_block, reset_devices, renew, reset_password, delete
+    admin_secret: str
+    plan: Optional[str] = None
+    expires_at: Optional[str] = None
+    password: Optional[str] = None
+
+
+@router.get("/api/admin/accounts")
+async def admin_list_accounts(secret: Optional[str] = None, authorization: Optional[str] = Header(None)):
+    token = secret or (authorization.replace("Bearer ", "") if authorization else "")
+    if token != ADMIN_SECRET:
+        raise HTTPException(status_code=401, detail="Não autorizado.")
+    return {"ok": True, "accounts": list_accounts()}
+
+
+@router.post("/api/admin/accounts/create")
+async def admin_create_account(data: CreateAccountRequest):
+    if data.admin_secret != ADMIN_SECRET:
+        raise HTTPException(status_code=401, detail="Não autorizado.")
+
+    expires_str = None
+    plan_display = "Pro Vitalício"
+    expires_display = "Vitalícia (Sem expiração)"
+
+    if data.plan_type == "anual":
+        expires_str = (datetime.now() + timedelta(days=365)).strftime("%Y-%m-%d")
+        plan_display = "Pro Anual (1 Ano)"
+        expires_display = f"{expires_str} (365 Dias)"
+    elif data.plan_type == "mensal":
+        expires_str = (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%d")
+        plan_display = "Pro Mensal (30 Dias)"
+        expires_display = f"{expires_str} (30 Dias)"
+    elif data.plan_type == "demo":
+        expires_str = (datetime.now() + timedelta(days=7)).strftime("%Y-%m-%d")
+        plan_display = "Demonstração (7 Dias)"
+        expires_display = f"{expires_str} (7 Dias)"
+
+    ok, msg, acc = create_account(
+        name=data.name,
+        login=data.login,
+        password=data.password,
+        plan=plan_display,
+        expires_at=expires_str,
+    )
+    if not ok:
+        raise HTTPException(status_code=400, detail=msg)
+
+    wa_msg = (
+        f"🎵 *SEU ACESSO TUNEMUSIC STUDIO PRO ESTÁ LIBERADO!* 🎵\n\n"
+        f"👤 *Artista:* {acc['name']}\n"
+        f"💎 *Plano:* {plan_display}\n"
+        f"⏳ *Validade:* {expires_display}\n\n"
+        f"🔑 *SEUS DADOS DE ACESSO (PC + CELULAR):*\n"
+        f"• *Login:* {acc['login']}\n"
+        f"• *Senha:* {data.password}\n\n"
+        f"📱 *Acesse no Celular ou PC:* https://tunemuic.tech/app\n"
+        f"📺 *Seu repertório sincroniza automaticamente entre Notebook e Celular!*\n"
+        f"_(Limite de 1 PC + 1 Celular • 1 palco ativo por vez)_"
+    )
+    return {"ok": True, "message": msg, "account": acc, "whatsapp_message": wa_msg}
+
+
+@router.post("/api/admin/accounts/{account_id}/action")
+async def admin_account_action(account_id: str, data: AccountActionRequest):
+    if data.admin_secret != ADMIN_SECRET:
+        raise HTTPException(status_code=401, detail="Não autorizado.")
+    ok, msg = admin_update_account(
+        account_id=account_id,
+        action=data.action,
+        payload={"plan": data.plan, "expires_at": data.expires_at, "password": data.password},
+    )
+    if not ok:
+        raise HTTPException(status_code=400, detail=msg)
+    return {"ok": True, "message": msg}
 
 
 @router.get("/admin", response_class=HTMLResponse)
@@ -570,6 +656,67 @@ async def admin_dashboard_page():
         <p id="authErrorMsg" style="color:var(--danger);font-size:0.8rem;margin-top:10px;display:none;">Chave incorreta. Tente novamente.</p>
       </form>
     </div>
+
+    <!-- CONTAS DE ARTISTAS (1 PC + 1 CELULAR • ANTI-COMPARTILHAMENTO) -->
+    <div class="grid-main" style="margin-top: 24px;">
+      <div class="panel">
+        <div class="panel-header">
+          <h3 class="panel-title"><span>👤</span> Nova Conta de Artista (1 PC + 1 Celular)</h3>
+        </div>
+        <form id="createAccountForm" onsubmit="handleCreateAccount(event)">
+          <div class="form-group">
+            <label>Nome do Artista / Dupla</label>
+            <input type="text" id="accName" class="form-control" placeholder="Ex: Maurício e Eduardo" required>
+          </div>
+          <div class="form-group">
+            <label>Login (E-mail ou WhatsApp)</label>
+            <input type="text" id="accLogin" class="form-control" placeholder="Ex: cantor@email.com ou 62999999999" required>
+          </div>
+          <div class="form-group">
+            <label>Senha de Acesso</label>
+            <input type="text" id="accPassword" class="form-control" placeholder="Ex: show2026" required>
+          </div>
+          <div class="form-group">
+            <label>Plano & Validade</label>
+            <select id="accPlan" class="form-control">
+              <option value="mensal">Pro Mensal (30 Dias)</option>
+              <option value="anual">Pro Anual (365 Dias)</option>
+              <option value="vitalicio">Pro Vitalício (Sem expiração)</option>
+              <option value="demo">Teste / Demonstração (7 Dias)</option>
+            </select>
+          </div>
+          <button type="submit" id="btnCreateAcc" class="btn btn-primary" style="width:100%;">
+            Criar Conta (PC + Celular)
+          </button>
+        </form>
+        <div id="accResultBox" style="display:none;margin-top:14px;padding:12px;border-radius:10px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.35);">
+          <div style="font-weight:700;color:#10b981;margin-bottom:8px;">Conta criada com sucesso!</div>
+          <button type="button" class="btn btn-whatsapp" style="width:100%;" onclick="copyAccountWhatsapp();">Copiar Dados de Acesso p/ WhatsApp</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h3 class="panel-title"><span>🔐</span> Contas Ativas (Anti-Compartilhamento)</h3>
+          <span style="font-size:0.75rem;color:var(--muted);">1 PC + 1 Celular • 1 sessão simultânea</span>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Artista / Login</th>
+                <th>Dispositivos</th>
+                <th>Validade</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="accountsTbody">
+              <tr><td colspan="4" style="text-align:center;color:var(--muted);padding:24px;">Carregando contas...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- HEADER -->
@@ -725,6 +872,67 @@ async def admin_dashboard_page():
       </div>
 
     </div>
+
+    <!-- CONTAS DE ARTISTAS (1 PC + 1 CELULAR • ANTI-COMPARTILHAMENTO) -->
+    <div class="grid-main" style="margin-top: 24px;">
+      <div class="panel">
+        <div class="panel-header">
+          <h3 class="panel-title"><span>👤</span> Nova Conta de Artista (1 PC + 1 Celular)</h3>
+        </div>
+        <form id="createAccountForm" onsubmit="handleCreateAccount(event)">
+          <div class="form-group">
+            <label>Nome do Artista / Dupla</label>
+            <input type="text" id="accName" class="form-control" placeholder="Ex: Maurício e Eduardo" required>
+          </div>
+          <div class="form-group">
+            <label>Login (E-mail ou WhatsApp)</label>
+            <input type="text" id="accLogin" class="form-control" placeholder="Ex: cantor@email.com ou 62999999999" required>
+          </div>
+          <div class="form-group">
+            <label>Senha de Acesso</label>
+            <input type="text" id="accPassword" class="form-control" placeholder="Ex: show2026" required>
+          </div>
+          <div class="form-group">
+            <label>Plano & Validade</label>
+            <select id="accPlan" class="form-control">
+              <option value="mensal">Pro Mensal (30 Dias)</option>
+              <option value="anual">Pro Anual (365 Dias)</option>
+              <option value="vitalicio">Pro Vitalício (Sem expiração)</option>
+              <option value="demo">Teste / Demonstração (7 Dias)</option>
+            </select>
+          </div>
+          <button type="submit" id="btnCreateAcc" class="btn btn-primary" style="width:100%;">
+            Criar Conta (PC + Celular)
+          </button>
+        </form>
+        <div id="accResultBox" style="display:none;margin-top:14px;padding:12px;border-radius:10px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.35);">
+          <div style="font-weight:700;color:#10b981;margin-bottom:8px;">Conta criada com sucesso!</div>
+          <button type="button" class="btn btn-whatsapp" style="width:100%;" onclick="copyAccountWhatsapp();">Copiar Dados de Acesso p/ WhatsApp</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h3 class="panel-title"><span>🔐</span> Contas Ativas (Anti-Compartilhamento)</h3>
+          <span style="font-size:0.75rem;color:var(--muted);">1 PC + 1 Celular • 1 sessão simultânea</span>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Artista / Login</th>
+                <th>Dispositivos</th>
+                <th>Validade</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="accountsTbody">
+              <tr><td colspan="4" style="text-align:center;color:var(--muted);padding:24px;">Carregando contas...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div id="toast" class="toast">Mensagem copiada para a Área de Transferência!</div>
@@ -754,6 +962,7 @@ async def admin_dashboard_page():
           const data = await res.json();
           allLicenses = data.licenses || [];
           renderStatsAndTable();
+          loadAccountsAdmin();
         } else {
           document.getElementById('authOverlay').style.display = 'flex';
         }
@@ -910,6 +1119,113 @@ async def admin_dashboard_page():
       navigator.clipboard.writeText(k).then(() => {
         showToast('🔑 Chave copiada!');
       });
+    }
+
+    let lastAccountWhatsapp = '';
+
+    async function loadAccountsAdmin() {
+      try {
+        const res = await fetch('/api/admin/accounts?secret=' + encodeURIComponent(currentAdminSecret));
+        if (!res.ok) return;
+        const data = await res.json();
+        const accounts = data.accounts || [];
+        const tbody = document.getElementById('accountsTbody');
+        if (!tbody) return;
+        if (!accounts.length) {
+          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:24px;">Nenhuma conta de artista criada ainda.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = accounts.map(a => {
+          const devs = a.devices || {};
+          const pcLabel = devs.desktop ? 'PC: ' + (devs.desktop.name || 'Vinculado') : 'PC: Livre';
+          const mobLabel = devs.mobile ? 'Celular: ' + (devs.mobile.name || 'Vinculado') : 'Celular: Livre';
+          const statusColor = a.blocked ? '#ef4444' : (a.expired ? '#f59e0b' : '#10b981');
+          const statusTxt = a.blocked ? 'BLOQUEADA' : (a.expired ? 'EXPIRADA' : (a.expires_at || 'Vitalícia'));
+          return `
+            <tr>
+              <td>
+                <strong style="color:#fff;">${a.name}</strong><br>
+                <code style="font-size:0.75rem;color:var(--cyan);">${a.login}</code>
+              </td>
+              <td style="font-size:0.75rem;color:var(--muted);line-height:1.5;">
+                <div>${pcLabel}</div>
+                <div>${mobLabel}</div>
+              </td>
+              <td>
+                <span style="color:${statusColor};font-weight:700;font-size:0.78rem;">${statusTxt}</span><br>
+                <small style="color:var(--muted);">${a.plan || ''}</small>
+              </td>
+              <td style="display:flex;gap:4px;flex-wrap:wrap;">
+                <button class="btn btn-secondary" style="padding:4px 7px;font-size:0.72rem;" onclick="accountAction('${a.id}','reset_devices')" title="Libera novos aparelhos">Resetar PC/Cel</button>
+                <button class="btn btn-secondary" style="padding:4px 7px;font-size:0.72rem;" onclick="renewAccount30d('${a.id}')">+30d</button>
+                <button class="btn btn-secondary" style="padding:4px 7px;font-size:0.72rem;color:${a.blocked ? '#10b981' : '#f87171'};" onclick="accountAction('${a.id}','toggle_block')">${a.blocked ? 'Desbloquear' : 'Bloquear'}</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (e) {}
+    }
+
+    async function handleCreateAccount(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnCreateAcc');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/admin/accounts/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: document.getElementById('accName').value.trim(),
+            login: document.getElementById('accLogin').value.trim(),
+            password: document.getElementById('accPassword').value.trim(),
+            plan_type: document.getElementById('accPlan').value,
+            admin_secret: currentAdminSecret
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          lastAccountWhatsapp = data.whatsapp_message || '';
+          document.getElementById('accResultBox').style.display = 'block';
+          document.getElementById('createAccountForm').reset();
+          showToast('Conta de artista criada!');
+          loadAccountsAdmin();
+        } else {
+          alert('Erro: ' + (data.detail || 'Falha ao criar conta'));
+        }
+      } catch (err) {
+        alert('Erro de conexão: ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function copyAccountWhatsapp() {
+      if (!lastAccountWhatsapp) return;
+      navigator.clipboard.writeText(lastAccountWhatsapp).then(() => showToast('Dados de acesso copiados para o WhatsApp!'));
+    }
+
+    async function accountAction(id, action, extra) {
+      try {
+        const res = await fetch('/api/admin/accounts/' + encodeURIComponent(id) + '/action', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(Object.assign({ action: action, admin_secret: currentAdminSecret }, extra || {}))
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          showToast(data.message || 'Atualizado!');
+          loadAccountsAdmin();
+        } else {
+          alert(data.detail || 'Erro na ação');
+        }
+      } catch (e) {}
+    }
+
+    function renewAccount30d(id) {
+      const d = new Date();
+      d.setDate(d.getDate() + 30);
+      const iso = d.toISOString().slice(0, 10);
+      accountAction(id, 'renew', { expires_at: iso, plan: 'Pro Mensal (30 Dias)' });
     }
 
     // Init
