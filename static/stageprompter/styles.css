@@ -8416,3 +8416,95 @@ body.clean-mirror-mode #lyricsArea {
     justify-content: center !important;
   }
 }
+
+
+/* ============================================================================
+   CLEAN NATIVE-APP MOBILE HOME UX (STAGE SUITE FIRST, 2x2 COMPACT TILES)
+   ============================================================================ */
+@media (max-width: 960px) {
+  .dash-wrap {
+    padding: 12px 12px 100px !important;
+    gap: 16px !important;
+  }
+  .dash-hero {
+    padding: 14px !important;
+    gap: 10px !important;
+    border-radius: 16px !important;
+  }
+  .dash-hero-info > div {
+    margin-bottom: 4px !important;
+    justify-content: center !important;
+  }
+  .dash-hero-info img {
+    height: 36px !important;
+  }
+  .dash-hero-info p {
+    display: none !important;
+  }
+  .dash-hero-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+  }
+  .dash-hero-actions #homeStartShowBtn {
+    grid-column: 1 / -1 !important;
+    padding: 13px 14px !important;
+    font-size: 0.96rem !important;
+  }
+  .dash-hero-actions button:not(#homeStartShowBtn) {
+    padding: 10px 8px !important;
+    font-size: 0.78rem !important;
+    white-space: nowrap !important;
+  }
+
+  .dash-section-head {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    margin-bottom: 8px !important;
+  }
+  .dash-section-head h2 {
+    font-size: 0.96rem !important;
+    margin: 0 !important;
+  }
+  .dash-section-badge {
+    font-size: 0.68rem !important;
+    padding: 3px 8px !important;
+  }
+
+  /* Crisp 2-column app tile grid on mobile (instead of giant 1-column text walls) */
+  .dash-cards-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+  }
+  .dash-card {
+    padding: 14px 10px !important;
+    border-radius: 14px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    gap: 8px !important;
+    min-height: 98px !important;
+  }
+  .dash-card-icon {
+    width: 42px !important;
+    height: 42px !important;
+    font-size: 1.35rem !important;
+    margin: 0 !important;
+    border-radius: 12px !important;
+  }
+  .dash-card-title {
+    font-size: 0.84rem !important;
+    font-weight: 800 !important;
+    line-height: 1.2 !important;
+    margin: 0 !important;
+  }
+  /* Hide verbose desktop descriptions & technical tags on mobile so artists scan instantly */
+  .dash-card-desc,
+  .dash-card-tag {
+    display: none !important;
+  }
+}
