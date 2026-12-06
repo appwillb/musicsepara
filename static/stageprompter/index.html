@@ -1916,19 +1916,30 @@
     <div class="tv-cast-dialog">
       <div class="tv-cast-header">
         <div>
-          <h3 class="tv-cast-title">📺 Monitor HDMI, Espelhamento & Smart TV</h3>
-          <p class="tv-cast-sub">Escolha como deseja enviar o Telão para o monitor de palco ou TV.</p>
+          <h3 class="tv-cast-title">Monitor HDMI, Cast & Smart TV</h3>
+          <p class="tv-cast-sub">Transmita igual ao YouTube (Chromecast / AirPlay) ou abra no 2º monitor HDMI.</p>
         </div>
         <button type="button" class="tv-cast-close" onclick="closeTvCastModal();" aria-label="Fechar">✕</button>
       </div>
 
-      <!-- OPÇÕES PARA MONITOR HDMI / ESPELHAMENTO / CHROMECAST (SEM NAVEGADOR NA TV) -->
+      <!-- OPÇÕES PARA MONITOR HDMI / CAST ESTILO YOUTUBE / ESPELHAMENTO -->
       <div class="tv-cast-section">
-        <div class="tv-cast-section-title">🖥️ Para Monitor HDMI / Retorno de Palco / Espelhamento:</div>
+        <div class="tv-cast-section-title">Transmitir para Monitor / TV (Chromecast, AirPlay, HDMI):</div>
         <div class="tv-cast-quick-row" style="flex-direction: column;">
-          <button type="button" class="tv-cast-primary-btn" onclick="openHdmiSecondMonitor();" style="width:100%;">🖥️ Abrir no 2º Monitor HDMI (PC / Notebook)</button>
-          <button type="button" class="tv-cast-outline-btn" onclick="toggleCleanMirrorMode();" style="width:100%;">📱 Modo Tela Limpa (Espelhar Cabo HDMI / Smart View / AirPlay)</button>
-          <button type="button" class="tv-cast-outline-btn" onclick="triggerNativeCast();" style="width:100%;">📡 Transmitir Chromecast / Google Cast</button>
+          <button type="button" class="tv-cast-primary-btn" onclick="startYoutubeStyleVideoCast();" style="width:100%; display:flex; align-items:center; justify-content:center; gap:8px;">
+            <svg class="sp-ico sp-ico-sm" viewBox="0 0 24 24"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg>
+            <span>Transmitir Vídeo para Monitor / TV (Igual YouTube)</span>
+          </button>
+          <button type="button" class="tv-cast-outline-btn" onclick="openHdmiSecondMonitor();" style="width:100%;">Abrir no 2º Monitor HDMI (PC / Notebook)</button>
+          <button type="button" class="tv-cast-outline-btn" onclick="toggleCleanMirrorMode();" style="width:100%;">Modo Tela Limpa (Cabo USB-C→HDMI / Smart View)</button>
+        </div>
+        <!-- Preview oculto do vídeo ao vivo usado para Cast / AirPlay -->
+        <div id="videoCastPreviewWrap" class="hidden" style="margin-top:10px; border-radius:10px; overflow:hidden; border:1px solid rgba(232,168,56,0.35); background:#07080a;">
+          <video id="stageCastVideo" autoplay muted playsinline controls style="width:100%; display:block; aspect-ratio:16/9; background:#07080a;"></video>
+          <div style="padding:6px 10px; font-size:0.74rem; color:#9aa1ae; display:flex; justify-content:space-between; align-items:center;">
+            <span>Stream ao vivo ativo — toque no ícone Cast / AirPlay no vídeo se o seletor não abrir</span>
+            <button type="button" onclick="stopYoutubeStyleVideoCast();" style="background:none;border:none;color:#ef4444;font-weight:700;cursor:pointer;">Parar</button>
+          </div>
         </div>
         <div id="monitorCastFeedback" class="tv-cast-feedback"></div>
       </div>
@@ -2208,14 +2219,199 @@
       window.triggerNativeCast = async function() {
         const fb = document.getElementById('monitorCastFeedback');
         if (!window.api || typeof window.api.startNativeCast !== 'function') {
-          if (fb) { fb.style.color = '#f59e0b'; fb.textContent = 'Use Chrome no Android/PC ou o Modo Tela Limpa.'; }
+          if (fb) { fb.style.color = '#e8a838'; fb.textContent = 'Use Chrome no Android/PC ou o Modo Tela Limpa.'; }
           return;
         }
         const res = await window.api.startNativeCast();
         if (fb) {
-          fb.style.color = res && res.ok ? '#10b981' : '#f59e0b';
-          fb.textContent = res && res.ok ? '✅ Transmitindo para tela externa!' : (res.error || 'Nenhuma tela Cast encontrada.');
+          fb.style.color = res && res.ok ? '#22c55e' : '#e8a838';
+          fb.textContent = res && res.ok ? 'Transmitindo para tela externa!' : (res.error || 'Nenhuma tela Cast encontrada.');
         }
+      };
+
+      // =========================================================================
+      // YOUTUBE-STYLE LIVE VIDEO CAST (Canvas -> <video> -> Remote Playback / AirPlay)
+      // Works with Chromecast, Anycast, MiraScreen, Fire Stick, Apple TV on ANY PC monitor!
+      // =========================================================================
+      let castCanvas = null;
+      let castCtx = null;
+      let castStream = null;
+      let castLastState = null;
+
+      function renderStateToCastCanvas(state) {
+        if (!castCtx || !castCanvas) return;
+        const W = castCanvas.width;
+        const H = castCanvas.height;
+        const ctx = castCtx;
+
+        // Studio Pro Obsidian Background
+        ctx.fillStyle = '#07080a';
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle Amber Hairline Frame (safe area)
+        ctx.strokeStyle = 'rgba(232, 168, 56, 0.35)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(36, 36, W - 72, H - 72);
+
+        const st = state || castLastState;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        if (!st || st.mode === 'welcome') {
+          ctx.fillStyle = '#f4f5f7';
+          ctx.font = '800 54px Inter, sans-serif';
+          ctx.fillText('tunemusic Studio Pro', W / 2, H / 2 - 22);
+          ctx.fillStyle = '#e8a838';
+          ctx.font = '600 24px Inter, sans-serif';
+          ctx.fillText('TELÃO AO VIVO CONECTADO', W / 2, H / 2 + 34);
+          return;
+        }
+
+        const songColors = (st && st.__songColors) || {};
+        const norm = (s) => String(s || '').replace(/^\d+[\.\)\-\s]+/, '').split(/\s+[-–—]\s+/)[0]
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+        // Song Titles Mode ("Apresentar Sem Letra" / Setlist)
+        if (st.mode === 'songTitle' && Array.isArray(st.items) && st.items.length) {
+          const items = st.items.slice(0, 8);
+          const stepY = Math.min(78, (H - 180) / Math.max(items.length, 1));
+          const startY = H / 2 - ((items.length - 1) * stepY) / 2;
+          items.forEach((it, idx) => {
+            const label = typeof it === 'string' ? it : (it.text || it.track || '');
+            const isCur = !!(it && it.current);
+            const customColor = songColors[norm(label)];
+            const y = startY + idx * stepY;
+            if (isCur) {
+              ctx.fillStyle = 'rgba(232, 168, 56, 0.12)';
+              ctx.fillRect(140, y - 32, W - 280, 64);
+              ctx.fillStyle = customColor || '#e8a838';
+              ctx.font = '800 44px Inter, sans-serif';
+            } else {
+              ctx.fillStyle = customColor || (it && it.played ? 'rgba(255,255,255,0.28)' : '#f4f5f7');
+              ctx.font = '700 36px Inter, sans-serif';
+            }
+            ctx.fillText(label.slice(0, 46), W / 2, y);
+          });
+          return;
+        }
+
+        // Lyrics Mode
+        if (Array.isArray(st.verses) && st.verses.length) {
+          const cur = Math.max(0, st.curVerse || 0);
+          const activeColor = (st.settings && st.settings.lyricsColor) || '#ffffff';
+          const nextColor = (st.settings && st.settings.nextLyricsColor) || 'rgba(255,255,255,0.42)';
+          const lines = [
+            { text: st.verses[cur - 1] || '', active: false },
+            { text: st.verses[cur] || '', active: true },
+            { text: st.verses[cur + 1] || '', active: false },
+            { text: st.verses[cur + 2] || '', active: false }
+          ];
+          const ys = [H * 0.25, H * 0.46, H * 0.66, H * 0.80];
+          lines.forEach((ln, i) => {
+            if (!ln.text) return;
+            const txt = String(ln.text).replace(/\n/g, ' ');
+            ctx.fillStyle = ln.active ? activeColor : nextColor;
+            ctx.font = ln.active ? '800 48px Inter, sans-serif' : '600 32px Inter, sans-serif';
+            ctx.fillText(txt.slice(0, 52), W / 2, ys[i]);
+          });
+          if (st.track) {
+            ctx.fillStyle = 'rgba(232, 168, 56, 0.85)';
+            ctx.font = '700 22px Inter, sans-serif';
+            ctx.fillText(String(st.track).toUpperCase(), W / 2, H - 64);
+          }
+          return;
+        }
+
+        // Fallback: current track or message
+        ctx.fillStyle = '#e8a838';
+        ctx.font = '800 46px Inter, sans-serif';
+        ctx.fillText(String(st.track || 'tunemusic Pro').slice(0, 44), W / 2, H / 2);
+      }
+
+      window.addEventListener('tunemusic:presentation-state', (e) => {
+        castLastState = e.detail;
+        if (castCtx) renderStateToCastCanvas(castLastState);
+      });
+
+      window.startYoutubeStyleVideoCast = async function() {
+        const fb = document.getElementById('monitorCastFeedback');
+        const wrap = document.getElementById('videoCastPreviewWrap');
+        const video = document.getElementById('stageCastVideo');
+        if (!video) return;
+
+        try {
+          if (!castCanvas) {
+            castCanvas = document.createElement('canvas');
+            castCanvas.width = 1280;
+            castCanvas.height = 720;
+            castCtx = castCanvas.getContext('2d');
+          }
+          // Load latest known state from localStorage if available
+          if (!castLastState) {
+            try {
+              const raw = localStorage.getItem('__sp_presentation_state');
+              if (raw) castLastState = JSON.parse(raw);
+            } catch (e) {}
+          }
+          renderStateToCastCanvas(castLastState);
+
+          if (!castStream && typeof castCanvas.captureStream === 'function') {
+            castStream = castCanvas.captureStream(15);
+            video.srcObject = castStream;
+          }
+          if (wrap) wrap.classList.remove('hidden');
+          await video.play().catch(() => {});
+
+          // 1. iPhone / iPad Safari native AirPlay picker (exact YouTube behavior)
+          if (typeof video.webkitShowPlaybackTargetPicker === 'function') {
+            video.webkitShowPlaybackTargetPicker();
+            if (fb) { fb.style.color = '#22c55e'; fb.textContent = 'Seletor AirPlay aberto — escolha sua TV / Monitor.'; }
+            return;
+          }
+
+          // 2. Android Chrome / Desktop Chrome native Remote Playback API (exact YouTube Cast picker)
+          if (video.remote && typeof video.remote.prompt === 'function') {
+            try {
+              await video.remote.prompt();
+              if (fb) { fb.style.color = '#22c55e'; fb.textContent = 'Transmitindo vídeo ao vivo para o monitor/TV!'; }
+              return;
+            } catch (err) {
+              // Fall through to Presentation API / manual cast icon inside video player
+            }
+          }
+
+          // 3. Fallback: Chrome PresentationRequest or built-in video controls Cast button
+          if (window.api && typeof window.api.startNativeCast === 'function') {
+            const res = await window.api.startNativeCast();
+            if (res && res.ok) {
+              if (fb) { fb.style.color = '#22c55e'; fb.textContent = 'Transmitindo para tela externa!'; }
+              return;
+            }
+          }
+
+          if (fb) {
+            fb.style.color = '#e8a838';
+            fb.textContent = 'Vídeo ao vivo pronto abaixo! Toque no menu do Chrome (⋮ → Transmitir) ou no ícone Cast/AirPlay do player.';
+          }
+        } catch (err) {
+          if (fb) {
+            fb.style.color = '#ef4444';
+            fb.textContent = 'Não foi possível iniciar o stream de vídeo: ' + (err.message || err);
+          }
+        }
+      };
+
+      window.stopYoutubeStyleVideoCast = function() {
+        const wrap = document.getElementById('videoCastPreviewWrap');
+        const video = document.getElementById('stageCastVideo');
+        if (video) {
+          try { video.pause(); video.srcObject = null; } catch (e) {}
+        }
+        if (castStream) {
+          try { castStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+          castStream = null;
+        }
+        if (wrap) wrap.classList.add('hidden');
       };
 
       window.toggleCleanMirrorMode = function() {

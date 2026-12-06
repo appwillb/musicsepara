@@ -9,10 +9,10 @@
   <link rel="stylesheet" href="fonts/fonts.css">
   <style>
     :root {
-      --bg: #0a0a0a;
-      --text: #ffffff;
+      --bg: #07080a;
+      --text: #f4f5f7;
       --dimmed: rgba(255, 255, 255, 0.3); /* Letra inativa bem mais apagada */
-      --green: #1db954;
+      --green: #e8a838; /* Assinatura Studio Pro Obsidian (Âmbar Dourado) */
       
       /* Ajustes Dinâmicos */
       --lyrics-font-scale: 1.0;
@@ -89,23 +89,13 @@
     .welcome-screen, .lyrics-container, .songtitle-container {
       box-sizing: border-box;
       position: relative;
-      border-radius: 24px;
-      /* ÁREA SEGURA: TVs cortam ~3-5% das beiradas via HDMI (overscan) e
-         engoliam a moldura verde. A margem maior afasta a moldura da beirada
-         para ela aparecer mesmo em TVs que cortam a imagem. */
+      border-radius: 18px;
       margin: var(--telao-inset, 4.5vmin);
       height: calc(100vh - (2 * var(--telao-inset, 4.5vmin)));
       width: calc(100vw - (2 * var(--telao-inset, 4.5vmin)));
-      
-      border: 3px solid transparent;
-      background: 
-        linear-gradient(var(--bg), var(--bg)) padding-box,
-        conic-gradient(from var(--border-angle), transparent 0%, transparent 60%, rgba(255, 255, 255, 0.6) 95%, transparent 100%) border-box,
-        linear-gradient(rgba(29, 185, 84, 0.8), rgba(29, 185, 84, 0.8)) border-box;
-      
-      animation: 
-        rotate-border 6s linear infinite,
-        slow-glow 4s infinite alternate ease-in-out;
+      background: #0b0c0e;
+      border: 1.5px solid rgba(232, 168, 56, 0.28);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04) inset, 0 24px 60px rgba(0, 0, 0, 0.65);
     }
     
     .lyrics-container {
@@ -629,8 +619,20 @@
     .st-list .st-item.current { color: var(--lyrics-color, #FFD400); }
     /* Próximas músicas: "Cor das Próximas Frases" com força total (os
        títulos já eram brancos cheios, não apagados como os versos) */
-    .st-list .st-item:not(.current):not(.played) { color: var(--next-title-color, var(--text)); }
-    .st-list .st-item.played { color: rgba(255, 255, 255, 0.32); }
+    .st-list .st-item {
+      padding: 0.7vmin 2.4vmin;
+      border-radius: 12px;
+      transition: background 0.2s, color 0.2s, transform 0.2s;
+      letter-spacing: -0.02em;
+    }
+    .st-list .st-item.current {
+      color: #e8a838 !important;
+      background: rgba(232, 168, 56, 0.09);
+      border: 1px solid rgba(232, 168, 56, 0.32);
+      text-shadow: none;
+    }
+    .st-list .st-item:not(.current):not(.played) { color: var(--next-title-color, rgba(244, 245, 247, 0.85)); }
+    .st-list .st-item.played { color: rgba(255, 255, 255, 0.26); }
     .st-next {
       flex-shrink: 0;
       margin-top: 1vmin;

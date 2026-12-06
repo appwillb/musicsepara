@@ -621,6 +621,9 @@
 
       // 5. Remote TV Stage Cast (WebSocket)
       lastBroadcastState = enrichedState;
+      try {
+        window.dispatchEvent(new CustomEvent('tunemusic:presentation-state', { detail: enrichedState }));
+      } catch (e) {}
       if (tvCastSocket && tvCastSocket.readyState === WebSocket.OPEN) {
         try {
           tvCastSocket.send(JSON.stringify({ type: 'update', state: enrichedState }));
