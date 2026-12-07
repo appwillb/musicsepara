@@ -18,6 +18,7 @@ outputs/
 
 # Local Runtime License (Never commit customer or machine licenses to Git)
 data/license.lic
+data/accounts.json
 data/licencas_emitidas.json
 data/licencas_emitidas.txt
 data/stageprompter/lyrics_cache.json
@@ -46,6 +47,8 @@ eval_preload*.js
 
 # Installer build artifacts
 dist_installer/
+desktop_app/
+vs_engine/target/
 *.exe
 tunemusic.exe
 
