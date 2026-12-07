@@ -160,11 +160,18 @@ async def license_gatekeeper_middleware(request, call_next):
 
 
 OFFICIAL_INSTALLER_URL = "https://github.com/appwillb/musicsepara/releases/download/v1.0.0/tunemusic.Pro.Setup.1.0.0.exe"
+OFFICIAL_MAC_INSTALLER_URL = "https://github.com/appwillb/musicsepara/releases/download/v1.0.0/tunemusic.Pro-1.0.0-arm64.dmg"
 
 @app.get("/download/installer")
 async def download_installer():
     """Serves official Windows Desktop Setup via high-speed global CDN redirect."""
     return RedirectResponse(url=OFFICIAL_INSTALLER_URL, status_code=302)
+
+
+@app.get("/download/installer-mac")
+async def download_installer_mac():
+    """Serves official macOS Desktop DMG via high-speed global CDN redirect."""
+    return RedirectResponse(url=OFFICIAL_MAC_INSTALLER_URL, status_code=302)
 
 
 @app.post("/api/auth/login")
