@@ -5,6 +5,8 @@
    ============================================================================ */
 
 :root {
+  --green: #e8a838 !important;
+  --green-h: #f3bc56 !important;
   --sp-canvas: #0b0c0e;
   --sp-surface-1: #121417;
   --sp-surface-2: #181b20;
@@ -523,4 +525,42 @@ select:focus {
   .dash-card-icon {
     margin-bottom: 2px !important;
   }
+}
+
+
+/* ============================================================================
+   UNIFY TRANSCRIPTION MODAL, VIDEO SYNC MODAL, AND DYNAMIC DIALOGS TO OBSIDIAN
+   ============================================================================ */
+.transcribe-panel,
+.video-sync-panel {
+  background: var(--sp-surface-1) !important;
+  border: 1px solid var(--sp-border-strong) !important;
+  border-radius: var(--sp-radius-lg) !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72) !important;
+}
+.transcribe-header h3,
+.transcribe-title,
+.vs-header h3 {
+  color: var(--sp-text) !important;
+  background: none !important;
+  -webkit-text-fill-color: var(--sp-text) !important;
+}
+.transcribe-dropzone,
+.transcribe-pick-box {
+  background: var(--sp-surface-2) !important;
+  border: 1.5px dashed rgba(232, 168, 56, 0.4) !important;
+  border-radius: var(--sp-radius-md) !important;
+}
+.transcribe-dropzone:hover,
+.transcribe-pick-box:hover {
+  border-color: var(--sp-accent) !important;
+  background: var(--sp-accent-soft) !important;
+}
+.vs-bloco {
+  background: var(--sp-surface-2) !important;
+  border: 1px solid var(--sp-border) !important;
+}
+.vs-num {
+  background: var(--sp-accent) !important;
+  color: var(--sp-accent-ink) !important;
 }

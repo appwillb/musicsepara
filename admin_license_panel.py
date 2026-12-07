@@ -284,16 +284,16 @@ async def admin_dashboard_page():
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #07090e;
-      --card-bg: #0d121d;
-      --card-border: rgba(0, 240, 255, 0.15);
-      --card-hover: rgba(0, 240, 255, 0.25);
-      --cyan: #00f0ff;
-      --cyan-glow: rgba(0, 240, 255, 0.35);
-      --gold: #f59e0b;
-      --green: #10b981;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
+      --bg: #0b0c0e;
+      --card-bg: #121417;
+      --card-border: rgba(255, 255, 255, 0.08);
+      --card-hover: rgba(232, 168, 56, 0.35);
+      --cyan: #e8a838;
+      --cyan-glow: rgba(232, 168, 56, 0.25);
+      --gold: #e8a838;
+      --green: #22c55e;
+      --text: #f4f5f7;
+      --muted: #9aa1ae;
       --danger: #ef4444;
     }
 
@@ -656,67 +656,6 @@ async def admin_dashboard_page():
         <p id="authErrorMsg" style="color:var(--danger);font-size:0.8rem;margin-top:10px;display:none;">Chave incorreta. Tente novamente.</p>
       </form>
     </div>
-
-    <!-- CONTAS DE ARTISTAS (1 PC + 1 CELULAR • ANTI-COMPARTILHAMENTO) -->
-    <div class="grid-main" style="margin-top: 24px;">
-      <div class="panel">
-        <div class="panel-header">
-          <h3 class="panel-title"><span>👤</span> Nova Conta de Artista (1 PC + 1 Celular)</h3>
-        </div>
-        <form id="createAccountForm" onsubmit="handleCreateAccount(event)">
-          <div class="form-group">
-            <label>Nome do Artista / Dupla</label>
-            <input type="text" id="accName" class="form-control" placeholder="Ex: Maurício e Eduardo" required>
-          </div>
-          <div class="form-group">
-            <label>Login (E-mail ou WhatsApp)</label>
-            <input type="text" id="accLogin" class="form-control" placeholder="Ex: cantor@email.com ou 62999999999" required>
-          </div>
-          <div class="form-group">
-            <label>Senha de Acesso</label>
-            <input type="text" id="accPassword" class="form-control" placeholder="Ex: show2026" required>
-          </div>
-          <div class="form-group">
-            <label>Plano & Validade</label>
-            <select id="accPlan" class="form-control">
-              <option value="mensal">Pro Mensal (30 Dias)</option>
-              <option value="anual">Pro Anual (365 Dias)</option>
-              <option value="vitalicio">Pro Vitalício (Sem expiração)</option>
-              <option value="demo">Teste / Demonstração (7 Dias)</option>
-            </select>
-          </div>
-          <button type="submit" id="btnCreateAcc" class="btn btn-primary" style="width:100%;">
-            Criar Conta (PC + Celular)
-          </button>
-        </form>
-        <div id="accResultBox" style="display:none;margin-top:14px;padding:12px;border-radius:10px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.35);">
-          <div style="font-weight:700;color:#10b981;margin-bottom:8px;">Conta criada com sucesso!</div>
-          <button type="button" class="btn btn-whatsapp" style="width:100%;" onclick="copyAccountWhatsapp();">Copiar Dados de Acesso p/ WhatsApp</button>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-header">
-          <h3 class="panel-title"><span>🔐</span> Contas Ativas (Anti-Compartilhamento)</h3>
-          <span style="font-size:0.75rem;color:var(--muted);">1 PC + 1 Celular • 1 sessão simultânea</span>
-        </div>
-        <div class="table-container">
-          <table>
-            <thead>
-              <tr>
-                <th>Artista / Login</th>
-                <th>Dispositivos</th>
-                <th>Validade</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody id="accountsTbody">
-              <tr><td colspan="4" style="text-align:center;color:var(--muted);padding:24px;">Carregando contas...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
   </div>
 
   <!-- HEADER -->
@@ -771,8 +710,14 @@ async def admin_dashboard_page():
       </div>
     </div>
 
-    <!-- MAIN GRID -->
-    <div class="grid-layout">
+    <!-- SELETOR DE MODO (CONTAS 1 PC + 1 CELULAR VS CHAVES ANTIGAS) -->
+    <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;">
+      <button type="button" id="admTabAccounts" class="btn btn-cyan" style="width:auto;padding:10px 18px;" onclick="switchAdminSection('accounts');">Contas de Artistas (1 PC + 1 Celular)</button>
+      <button type="button" id="admTabLegacy" class="btn btn-secondary" style="width:auto;padding:10px 18px;" onclick="switchAdminSection('legacy');">Chaves Seriais Antigas (HWID)</button>
+    </div>
+
+    <!-- MAIN GRID (LEGADO - OCULTO POR PADRÃO) -->
+    <div id="adminLegacySection" class="grid-layout" style="display:none;">
       
       <!-- FORM DE EMISSÃO -->
       <div class="panel">
@@ -874,7 +819,7 @@ async def admin_dashboard_page():
     </div>
 
     <!-- CONTAS DE ARTISTAS (1 PC + 1 CELULAR • ANTI-COMPARTILHAMENTO) -->
-    <div class="grid-main" style="margin-top: 24px;">
+    <div id="adminAccountsSection" class="grid-layout">
       <div class="panel">
         <div class="panel-header">
           <h3 class="panel-title"><span>👤</span> Nova Conta de Artista (1 PC + 1 Celular)</h3>
@@ -901,7 +846,7 @@ async def admin_dashboard_page():
               <option value="demo">Teste / Demonstração (7 Dias)</option>
             </select>
           </div>
-          <button type="submit" id="btnCreateAcc" class="btn btn-primary" style="width:100%;">
+          <button type="submit" id="btnCreateAcc" class="btn btn-cyan" style="width:100%;">
             Criar Conta (PC + Celular)
           </button>
         </form>
@@ -1226,6 +1171,18 @@ async def admin_dashboard_page():
       d.setDate(d.getDate() + 30);
       const iso = d.toISOString().slice(0, 10);
       accountAction(id, 'renew', { expires_at: iso, plan: 'Pro Mensal (30 Dias)' });
+    }
+
+    function switchAdminSection(sec) {
+      const accSec = document.getElementById('adminAccountsSection');
+      const legSec = document.getElementById('adminLegacySection');
+      const bAcc = document.getElementById('admTabAccounts');
+      const bLeg = document.getElementById('admTabLegacy');
+      const isAcc = sec !== 'legacy';
+      if (accSec) accSec.style.display = isAcc ? 'grid' : 'none';
+      if (legSec) legSec.style.display = isAcc ? 'none' : 'grid';
+      if (bAcc) bAcc.className = isAcc ? 'btn btn-cyan' : 'btn btn-secondary';
+      if (bLeg) bLeg.className = !isAcc ? 'btn btn-cyan' : 'btn btn-secondary';
     }
 
     // Init

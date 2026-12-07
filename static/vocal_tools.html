@@ -13,7 +13,7 @@
       }
 
       html, body {
-        background: #090C12 !important;
+        background: #0b0c0e !important;
         margin: 0 !important;
         padding: 0 !important;
         overflow-x: hidden !important;
@@ -34,7 +34,7 @@
         width: 100% !important;
         min-height: 100% !important;
         height: 100% !important;
-        background: #090C12 !important;
+        background: #0b0c0e !important;
         display: block !important;
       }
 
@@ -63,7 +63,7 @@
         border-radius: 10px !important;
       }
       ::-webkit-scrollbar-thumb:hover {
-        background: rgba(0, 240, 255, 0.5) !important;
+        background: rgba(232, 168, 56, 0.55) !important;
       }
 
       /* Floating Bridge to StagePrompter Button */
@@ -71,59 +71,58 @@
         position: fixed;
         bottom: 24px;
         right: 24px;
-        background: linear-gradient(135deg, #00f0ff, #00b4d8);
-        color: #041017 !important;
+        background: #e8a838;
+        color: #0b0c0e !important;
         font-weight: 800;
-        font-size: 0.94rem;
-        padding: 13px 22px;
-        border-radius: 10px;
-        box-shadow: 0 0 25px rgba(0, 240, 255, 0.5);
-        border: none;
+        font-size: 0.9rem;
+        padding: 12px 20px;
+        border-radius: 8px;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+        border: 1px solid #e8a838;
         cursor: pointer;
         display: none;
         align-items: center;
         gap: 9px;
         z-index: 999999;
-        transition: all 0.2s ease;
+        transition: all 0.15s ease;
       }
       #studio-prompter-bridge:hover {
-        transform: translateY(-2px) scale(1.03);
-        box-shadow: 0 0 35px rgba(0, 240, 255, 0.8);
-        filter: brightness(1.1);
+        background: #f3bc56;
+        transform: translateY(-1px);
       }
 
-      /* Unified Studio Pro Components in Vocal Tools */
+      /* Unified Studio Pro Obsidian Components in Vocal Tools */
       h1, .page h1 {
-        font-size: 2.2rem !important;
-        font-weight: 900 !important;
-        letter-spacing: -0.8px !important;
-        color: #ffffff !important;
+        font-size: 2rem !important;
+        font-weight: 800 !important;
+        letter-spacing: -0.03em !important;
+        color: #f4f5f7 !important;
         margin-bottom: 8px !important;
       }
 
       h2, .page h2, .page p {
-        font-size: 1rem !important;
-        color: #94a3b8 !important;
+        font-size: 0.96rem !important;
+        color: #9aa1ae !important;
         font-weight: 500 !important;
         line-height: 1.5 !important;
       }
 
-      /* Unified Upload Button */
+      /* Unified Upload Button — Studio Pro Obsidian Amber Gold */
       button.upload,
       .upload-btn,
       .btn-upload,
       button.primary,
       .page button.upload {
-        background: linear-gradient(135deg, #00f0ff 0%, #00b4d8 100%) !important;
-        color: #041017 !important;
-        font-weight: 800 !important;
+        background: #e8a838 !important;
+        color: #0b0c0e !important;
+        font-weight: 700 !important;
         border-radius: 8px !important;
-        border: none !important;
-        padding: 14px 32px !important;
-        font-size: 0.95rem !important;
-        box-shadow: 0 4px 20px rgba(0, 240, 255, 0.4) !important;
+        border: 1px solid #e8a838 !important;
+        padding: 13px 28px !important;
+        font-size: 0.94rem !important;
+        box-shadow: none !important;
         cursor: pointer !important;
-        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        transition: background 0.15s, transform 0.12s !important;
       }
 
       button.upload:hover,
@@ -131,25 +130,25 @@
       .btn-upload:hover,
       button.primary:hover,
       .page button.upload:hover {
-        transform: translateY(-2px) !important;
-        box-shadow: 0 8px 30px rgba(0, 240, 255, 0.65) !important;
-        filter: brightness(1.08) !important;
+        background: #f3bc56 !important;
+        transform: translateY(-1px) !important;
+        box-shadow: none !important;
       }
 
       /* Audio Players & Waveforms */
       .player, .page-player, .tracks, .waveform-wrap {
-        background: #0f1420 !important;
+        background: #121417 !important;
         border: 1px solid rgba(255, 255, 255, 0.08) !important;
-        border-radius: 14px !important;
-        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5) !important;
+        border-radius: 12px !important;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45) !important;
       }
 
-      /* Sliders matching the master app */
+      /* Sliders matching Studio Pro Obsidian */
       input[type="range"] {
         -webkit-appearance: none !important;
         appearance: none !important;
-        background: rgba(255, 255, 255, 0.1) !important;
-        height: 6px !important;
+        background: rgba(255, 255, 255, 0.12) !important;
+        height: 5px !important;
         border-radius: 4px !important;
         outline: none !important;
       }
@@ -157,11 +156,11 @@
       input[type="range"]::-webkit-slider-thumb {
         -webkit-appearance: none !important;
         appearance: none !important;
-        width: 16px !important;
-        height: 16px !important;
+        width: 15px !important;
+        height: 15px !important;
         border-radius: 50% !important;
-        background: #00f0ff !important;
-        box-shadow: 0 0 12px rgba(0, 240, 255, 0.8) !important;
+        background: #e8a838 !important;
+        box-shadow: none !important;
         cursor: pointer !important;
         transition: transform 0.15s ease !important;
       }
