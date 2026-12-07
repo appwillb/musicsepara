@@ -1497,10 +1497,11 @@ async def ai_sync_lyrics_endpoint(
         with open(target_audio, "rb") as f_aud:
             b64_audio = base64.b64encode(f_aud.read()).decode("utf-8")
 
-        models_to_try = ["gemini-flash-latest", "gemini-flash-lite-latest"]
-        async with httpx.AsyncClient(timeout=120.0) as client:
+        models_to_try = ["gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.0-flash", "gemini-flash-latest"]
+        last_err = ""
+        async with httpx.AsyncClient(timeout=150.0) as client:
             for mod in models_to_try:
-                for attempt in range(3):
+                for attempt in range(2):
                     try:
                         url = f"https://generativelanguage.googleapis.com/v1beta/models/{mod}:generateContent?key={GEMINI_KEY}"
                         body = {
@@ -1519,6 +1520,7 @@ async def ai_sync_lyrics_endpoint(
                             ],
                             "generationConfig": {
                                 "temperature": 0.1,
+                                "maxOutputTokens": 8192,
                                 "responseMimeType": "application/json"
                             }
                         }
@@ -1565,17 +1567,21 @@ async def ai_sync_lyrics_endpoint(
                                                 "model": mod,
                                                 "mode": "transcribed_and_synced"
                                             }
+                                last_err = f"{mod}: sem vocal/itens detectados"
                         elif resp.status_code in (429, 503):
+                            last_err = f"{mod}: limite temporário ({resp.status_code})"
                             await asyncio.sleep(3.0 * (attempt + 1))
                             continue
                         else:
+                            last_err = f"{mod}: HTTP {resp.status_code}"
                             print(f"Gemini AI-Sync {mod} error {resp.status_code}: {resp.text[:200]}")
                             break
                     except Exception as e_gem:
+                        last_err = f"{mod}: {e_gem}"
                         print(f"Gemini AI-Sync {mod} exception: {e_gem}")
                         break
 
-        return {"ok": False, "error": "A IA não conseguiu sincronizar este áudio. Tente usar a pista de guia/voz ou marque manualmente com a tecla M."}
+        return {"ok": False, "error": f"A IA não conseguiu sincronizar este áudio ({last_err}). Dica: envie um áudio COM VOZ/GUIA (não apenas instrumental) ou cole a letra antes em 'Editar / Colar Letra'."}
     except Exception as e:
         return {"ok": False, "error": str(e)}
     finally:
