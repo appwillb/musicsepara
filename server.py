@@ -92,7 +92,7 @@ async def license_gatekeeper_middleware(request, call_next):
         path.startswith("/api/license")
         or path.startswith("/api/auth")
         or path.startswith("/api/tv")
-        or (path == "/api/stageprompter/ai-sync" and request.headers.get("x-tunemusic-desktop") == "1")
+        or (path in ("/api/stageprompter/ai-sync", "/api/stageprompter/transcribe") and request.headers.get("x-tunemusic-desktop") == "1")
         or path.startswith("/admin")
         or path.startswith("/api/admin")
         or path.startswith("/download")
