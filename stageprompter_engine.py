@@ -1,4 +1,4 @@
-import asyncio
+﻿import asyncio
 import json
 import os
 import re
@@ -1517,6 +1517,201 @@ async def ai_sync_lyrics_endpoint(
             if total_sec > 0 else ""
         )
         max_ms = int(round(total_sec * 1000)) - 300 if total_sec > 2 else None
+
+        # ------------------------------------------------------------------
+        # HIGH-PRECISION 30-SECOND CHUNKED PARALLEL ALIGNMENT (ZERO SOLO DRIFT!)
+        # Splitting audio into exact 30s FFmpeg windows guarantees the clock
+        # NEVER drifts during long instrumental solos (30s–90s+).
+        # ------------------------------------------------------------------
+        chunk_paths = []
+        if total_sec > 45.0:
+            try:
+                CHUNK_LEN = 30.0
+                num_chunks = int((total_sec + CHUNK_LEN - 0.01) // CHUNK_LEN)
+                chunks_meta = []
+                for ci in range(num_chunks):
+                    c_start = ci * CHUNK_LEN
+                    c_dur = min(CHUNK_LEN, total_sec - c_start)
+                    if c_dur < 1.5:
+                        continue
+                    c_path = UPLOAD_DIR / f"aisync_c{ci}_{temp_id}.mp3"
+                    subprocess.run(
+                        [
+                            FFMPEG_BIN, "-y", "-ss", f"{c_start:.3f}", "-t", f"{c_dur:.3f}",
+                            "-i", str(target_audio), "-vn", "-ac", "1", "-ar", "16000", "-b:a", "32k",
+                            str(c_path)
+                        ],
+                        stdout=subprocess.PIPE, stderr=subprocess.PIPE
+                    )
+                    if c_path.exists() and c_path.stat().st_size > 256:
+                        chunk_paths.append(c_path)
+                        chunks_meta.append((ci, c_start, c_dur, c_path))
+
+                if chunks_meta:
+                    async def _analyze_chunk(client: httpx.AsyncClient, ci: int, c_start: float, c_dur: float, c_path: Path):
+                        with open(c_path, "rb") as fc:
+                            b64_c = base64.b64encode(fc.read()).decode("utf-8")
+                        if verses:
+                            numbered_c = "\n\n".join(f"[{i}]\n{v}" for i, v in enumerate(verses))
+                            c_prompt = (
+                                f"Este clipe de áudio tem EXATAMENTE {c_dur:.1f} segundos (de 0.0s até {c_dur:.1f}s) "
+                                f"e corresponde ao trecho {_fmt_mmss(c_start)} até {_fmt_mmss(c_start + c_dur)} da música.\n"
+                                "Se este trecho for apenas solo instrumental, introdução ou silêncio sem início de estrofe, retorne {\"items\": []}.\n"
+                                "Se o cantor COMEÇAR a cantar alguma das estrofes numeradas abaixo DENTRO deste clipe, "
+                                "retorne o índice da estrofe e o segundo LOCAL (entre 0.0 e " + f"{c_dur:.1f}" + ") em que ela começa "
+                                "(antecipando 0.4s para leitura no teleprompter).\n"
+                                "Atenção: retorne apenas estrofes que REALMENTE começam neste trecho.\n"
+                                'Formato JSON obrigatório: {"items": [{"index": 0, "sec": 10.4}]}\n\n'
+                                "ESTROFES DA MÚSICA:\n" + numbered_c
+                            )
+                        else:
+                            c_prompt = (
+                                f"Este clipe de áudio em português brasileiro tem EXATAMENTE {c_dur:.1f} segundos (de 0.0s até {c_dur:.1f}s).\n"
+                                "Se for apenas solo instrumental ou silêncio sem voz cantada, retorne {\"items\": []}.\n"
+                                "Caso haja canto, transcreva as estrofes cantadas (2 a 4 linhas separadas por \\n) com o segundo LOCAL exato "
+                                "(entre 0.0 e " + f"{c_dur:.1f}" + ") em que cada estrofe começa (antecipando 0.4s).\n"
+                                'Formato JSON obrigatório: {"items": [{"text": "Linha 1\\nLinha 2", "sec": 4.2}]}'
+                            )
+                        url_c = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_KEY}"
+                        body_c = {
+                            "contents": [{
+                                "parts": [
+                                    {"inline_data": {"mime_type": "audio/mp3", "data": b64_c}},
+                                    {"text": c_prompt}
+                                ]
+                            }],
+                            "generationConfig": {
+                                "temperature": 0.0,
+                                "maxOutputTokens": 2048,
+                                "responseMimeType": "application/json"
+                            }
+                        }
+                        for _att in range(2):
+                            try:
+                                r = await client.post(url_c, json=body_c)
+                                if r.status_code == 200:
+                                    rd = r.json()
+                                    cands = rd.get("candidates", [])
+                                    if cands:
+                                        txt_c = "".join(p.get("text", "") for p in cands[0].get("content", {}).get("parts", [])).strip()
+                                        txt_c = re.sub(r'^```(?:json)?\s*|\s*```$', '', txt_c, flags=re.I)
+                                        parsed_c = json.loads(txt_c)
+                                        its = parsed_c.get("items") if isinstance(parsed_c, dict) else (parsed_c if isinstance(parsed_c, list) else [])
+                                        return (ci, c_start, c_dur, its if isinstance(its, list) else [])
+                                elif r.status_code in (429, 503):
+                                    await asyncio.sleep(2.0 * (_att + 1))
+                                    continue
+                                break
+                            except Exception:
+                                break
+                        return (ci, c_start, c_dur, [])
+
+                    async with httpx.AsyncClient(timeout=90.0) as chunk_client:
+                        chunk_results = await asyncio.gather(*[
+                            _analyze_chunk(chunk_client, ci, cs, cd, cp)
+                            for (ci, cs, cd, cp) in chunks_meta
+                        ])
+
+                    chunk_results.sort(key=lambda x: x[0])
+
+                    if verses:
+                        times_c = [None] * len(verses)
+                        # Assign chronological hits; handle duplicate verses (like repeated chorus) in time order
+                        def _norm_v(s: str) -> str:
+                            return re.sub(r"\W+", "", s.lower())
+                        norm_verses = [_norm_v(v) for v in verses]
+                        for (ci, c_start, c_dur, its) in chunk_results:
+                            for it in its:
+                                try:
+                                    idx = int(it.get("index", -1))
+                                    sec_val = it.get("sec")
+                                    if sec_val is None:
+                                        sec_val = it.get("time")
+                                    if sec_val is None:
+                                        continue
+                                    if isinstance(sec_val, str) and ":" in sec_val:
+                                        l_ms = _parse_ts_to_ms(sec_val)
+                                        local_s = (l_ms / 1000.0) if l_ms is not None else 0.0
+                                    else:
+                                        local_s = float(str(sec_val).replace(",", "."))
+                                    local_s = max(0.0, min(c_dur, local_s))
+                                    abs_ms = int(round((c_start + local_s) * 1000))
+                                    if max_ms is not None:
+                                        abs_ms = min(abs_ms, max_ms)
+                                    if 0 <= idx < len(verses):
+                                        if times_c[idx] is None:
+                                            times_c[idx] = abs_ms
+                                        else:
+                                            # If this exact verse text repeats later (e.g. chorus 2 after solo), fill the next matching unfilled index!
+                                            nv = norm_verses[idx]
+                                            for alt_i in range(idx + 1, len(verses)):
+                                                if norm_verses[alt_i] == nv and times_c[alt_i] is None and abs_ms > times_c[idx] + 5000:
+                                                    times_c[alt_i] = abs_ms
+                                                    break
+                                except Exception:
+                                    continue
+
+                        # Enforce strict monotonicity & count hits
+                        hits = sum(1 for t in times_c if t is not None)
+                        if hits >= max(1, int(len(verses) * 0.5)):
+                            # Clean any out-of-order anomaly
+                            last_t = -1
+                            for i in range(len(times_c)):
+                                if times_c[i] is not None:
+                                    if times_c[i] <= last_t:
+                                        times_c[i] = last_t + 500
+                                    last_t = times_c[i]
+                            return {
+                                "ok": True,
+                                "verses": verses,
+                                "verseTimesMs": times_c,
+                                "durationMs": int(round(total_sec * 1000)),
+                                "model": "gemini-2.5-flash-chunked30s",
+                                "mode": "chunked_30s_aligned"
+                            }
+                    else:
+                        out_v = []
+                        out_t = []
+                        for (ci, c_start, c_dur, its) in chunk_results:
+                            for it in its:
+                                try:
+                                    txt = str(it.get("text", "")).strip()
+                                    sec_val = it.get("sec")
+                                    if not txt:
+                                        continue
+                                    local_s = 0.0
+                                    if sec_val is not None:
+                                        if isinstance(sec_val, str) and ":" in sec_val:
+                                            l_ms = _parse_ts_to_ms(sec_val)
+                                            local_s = (l_ms / 1000.0) if l_ms is not None else 0.0
+                                        else:
+                                            local_s = float(str(sec_val).replace(",", "."))
+                                    local_s = max(0.0, min(c_dur, local_s))
+                                    abs_ms = int(round((c_start + local_s) * 1000))
+                                    if max_ms is not None:
+                                        abs_ms = min(abs_ms, max_ms)
+                                    out_v.append(txt)
+                                    out_t.append(abs_ms)
+                                except Exception:
+                                    continue
+                        if out_v:
+                            return {
+                                "ok": True,
+                                "verses": out_v,
+                                "verseTimesMs": out_t,
+                                "durationMs": int(round(total_sec * 1000)),
+                                "model": "gemini-2.5-flash-chunked30s",
+                                "mode": "chunked_30s_transcribed"
+                            }
+            except Exception as e_chunk:
+                print(f"[AI-Sync Chunked30s] Fallback to full audio: {e_chunk}")
+            finally:
+                for cp in chunk_paths:
+                    try:
+                        if cp.exists():
+                            os.remove(cp)
+                    except Exception:
+                        pass
 
         if verses:
             numbered = "\n\n".join(f"[{i}]\n{v}" for i, v in enumerate(verses))
