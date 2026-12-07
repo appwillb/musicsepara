@@ -820,11 +820,11 @@ async def admin_dashboard_page():
 
     </div>
 
-    <!-- CONTAS DE ARTISTAS (1 PC + 1 CELULAR • ANTI-COMPARTILHAMENTO) -->
+    <!-- CONTAS DE ARTISTAS (1 PC WINDOWS EXCLUSIVO • ANTI-COMPARTILHAMENTO) -->
     <div id="adminAccountsSection" class="grid-layout">
       <div class="panel">
         <div class="panel-header">
-          <h3 class="panel-title"><span>👤</span> Nova Conta de Artista (1 PC + 1 Celular)</h3>
+          <h3 class="panel-title"><span>👤</span> Nova Conta de Artista (1 PC Windows)</h3>
         </div>
         <form id="createAccountForm" onsubmit="handleCreateAccount(event)">
           <div class="form-group">
@@ -849,7 +849,7 @@ async def admin_dashboard_page():
             </select>
           </div>
           <button type="submit" id="btnCreateAcc" class="btn btn-cyan" style="width:100%;">
-            Criar Conta (PC + Celular)
+            Criar Conta (1 PC Windows)
           </button>
         </form>
         <div id="accResultBox" style="display:none;margin-top:14px;padding:12px;border-radius:10px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.35);">
@@ -861,7 +861,7 @@ async def admin_dashboard_page():
       <div class="panel">
         <div class="panel-header">
           <h3 class="panel-title"><span>🔐</span> Contas Ativas (Anti-Compartilhamento)</h3>
-          <span style="font-size:0.75rem;color:var(--muted);">1 PC + 1 Celular • 1 sessão simultânea</span>
+          <span style="font-size:0.75rem;color:var(--muted);">1 PC Windows exclusivo • 1 sessão simultânea</span>
         </div>
         <div class="table-container">
           <table>

@@ -229,7 +229,9 @@ def authenticate_account(
     force_replace: bool = False,
 ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
     norm_login = _normalize_login(login)
-    dtype = "mobile" if str(device_type).lower() == "mobile" else "desktop"
+    if str(device_type).lower() == "mobile":
+        return False, "Acesso exclusivo para o aplicativo Desktop Windows (1 PC por assinatura).", {"code": "DESKTOP_ONLY"}
+    dtype = "desktop"
     dev_id = re.sub(r"[^A-Za-z0-9_-]", "", (device_id or "").strip())[:64]
     if not dev_id:
         dev_id = f"DEV-{uuid.uuid4().hex[:10].upper()}"
@@ -247,7 +249,7 @@ def authenticate_account(
 
     devices = acc.setdefault("devices", {})
     existing_slot = devices.get(dtype)
-    slot_label = "Celular" if dtype == "mobile" else "Computador (PC)"
+    slot_label = "Computador (PC)"
 
     if existing_slot and existing_slot.get("device_id") != dev_id:
         # Check 15-day swap cooldown to stop account sharing between singers
