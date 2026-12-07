@@ -1425,3 +1425,163 @@ async def transcribe_audio_endpoint(file: UploadFile = File(...)):
                     os.remove(p)
                 except Exception:
                     pass
+
+
+# ----------------- AI AUTO-SYNC (AUDIO -> TIMECODE PER VERSE) ----------------- #
+@router.post("/ai-sync")
+async def ai_sync_lyrics_endpoint(
+    file: UploadFile = File(...),
+    verses_json: str = Form(default="")
+):
+    """
+    Uses Gemini Multimodal Audio to automatically align lyrics verses to exact
+    millisecond timestamps (forced alignment), or transcribe + timestamp from scratch
+    when no lyrics are provided.
+    """
+    import base64
+    temp_id = str(uuid.uuid4())
+    audio_path = UPLOAD_DIR / f"aisync_{temp_id}_{file.filename}"
+    compressed_mp3 = UPLOAD_DIR / f"aisync_comp_{temp_id}.mp3"
+
+    try:
+        content = await file.read()
+        with open(audio_path, "wb") as f:
+            f.write(content)
+
+        # Compress to 16kHz mono 32kbps MP3 for fast multimodal analysis
+        cmd = [
+            FFMPEG_BIN, "-y", "-i", str(audio_path),
+            "-vn", "-ac", "1", "-ar", "16000", "-b:a", "32k",
+            str(compressed_mp3)
+        ]
+        subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        target_audio = compressed_mp3 if compressed_mp3.exists() and compressed_mp3.stat().st_size > 0 else audio_path
+
+        GEMINI_KEY = os.getenv("GEMINI_API_KEY", "")
+        if not GEMINI_KEY:
+            return {"ok": False, "error": "GEMINI_API_KEY não configurada no servidor."}
+
+        verses = []
+        if verses_json and verses_json.strip():
+            try:
+                parsed = json.loads(verses_json)
+                if isinstance(parsed, list):
+                    verses = [str(v).strip() for v in parsed if str(v).strip()]
+            except Exception:
+                verses = []
+
+        if verses:
+            numbered = "\n\n".join(f"[{i}]\n{v}" for i, v in enumerate(verses))
+            prompt = (
+                "Você é um engenheiro de palco especialista em sincronização de teleprompter ao vivo.\n"
+                "Escute o áudio completo com atenção e identifique o instante EXATO (em milissegundos) "
+                "em que o cantor começa a cantar CADA estrofe numerada abaixo.\n"
+                "Regras obrigatórias:\n"
+                "1. Antecipe cada marcação em cerca de 400ms (0.4s) para o cantor ler confortavelmente antes de cantar.\n"
+                "2. Os tempos devem ser estritamente crescentes (em ordem cronológica).\n"
+                "3. Retorne EXATAMENTE um objeto JSON válido neste formato, sem texto extra:\n"
+                '{"items": [{"index": 0, "time_ms": 12400}, {"index": 1, "time_ms": 26800}]}\n'
+                f"4. Inclua todos os {len(verses)} índices de 0 até {len(verses) - 1}.\n\n"
+                "ESTROFES:\n" + numbered
+            )
+        else:
+            prompt = (
+                "Você é um engenheiro de palco especialista em teleprompter ao vivo.\n"
+                "Escute o áudio completo em português brasileiro, transcreva toda a letra dividida em estrofes "
+                "(2 a 4 linhas por estrofe, separadas por \\n) e informe o instante EXATO (em milissegundos) "
+                "em que cada estrofe começa a ser cantada (com 400ms de antecedência para leitura de palco).\n"
+                "Retorne EXATAMENTE um objeto JSON válido neste formato, sem texto extra:\n"
+                '{"items": [{"text": "Linha 1\\nLinha 2", "time_ms": 12400}, {"text": "Linha 3\\nLinha 4", "time_ms": 26800}]}'
+            )
+
+        with open(target_audio, "rb") as f_aud:
+            b64_audio = base64.b64encode(f_aud.read()).decode("utf-8")
+
+        models_to_try = ["gemini-flash-latest", "gemini-flash-lite-latest"]
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            for mod in models_to_try:
+                for attempt in range(3):
+                    try:
+                        url = f"https://generativelanguage.googleapis.com/v1beta/models/{mod}:generateContent?key={GEMINI_KEY}"
+                        body = {
+                            "contents": [
+                                {
+                                    "parts": [
+                                        {
+                                            "inline_data": {
+                                                "mime_type": "audio/mp3",
+                                                "data": b64_audio
+                                            }
+                                        },
+                                        {"text": prompt}
+                                    ]
+                                }
+                            ],
+                            "generationConfig": {
+                                "temperature": 0.1,
+                                "responseMimeType": "application/json"
+                            }
+                        }
+                        resp = await client.post(url, json=body)
+                        if resp.status_code == 200:
+                            res_data = resp.json()
+                            candidates = res_data.get("candidates", [])
+                            if candidates:
+                                parts = candidates[0].get("content", {}).get("parts", [])
+                                raw_json = "".join(p.get("text", "") for p in parts).strip()
+                                raw_json = re.sub(r'^```(?:json)?\s*|\s*```$', '', raw_json, flags=re.I)
+                                obj = json.loads(raw_json)
+                                items = obj.get("items") if isinstance(obj, dict) else (obj if isinstance(obj, list) else [])
+                                if items:
+                                    if verses:
+                                        times = [None] * len(verses)
+                                        for it in items:
+                                            idx = int(it.get("index", -1))
+                                            tms = it.get("time_ms")
+                                            if 0 <= idx < len(verses) and tms is not None:
+                                                times[idx] = max(0, int(round(float(tms))))
+                                        if any(t is not None for t in times):
+                                            return {
+                                                "ok": True,
+                                                "verses": verses,
+                                                "verseTimesMs": times,
+                                                "model": mod,
+                                                "mode": "aligned"
+                                            }
+                                    else:
+                                        out_verses = []
+                                        out_times = []
+                                        for it in items:
+                                            txt = str(it.get("text", "")).strip()
+                                            tms = it.get("time_ms")
+                                            if txt:
+                                                out_verses.append(txt)
+                                                out_times.append(max(0, int(round(float(tms)))) if tms is not None else None)
+                                        if out_verses:
+                                            return {
+                                                "ok": True,
+                                                "verses": out_verses,
+                                                "verseTimesMs": out_times,
+                                                "model": mod,
+                                                "mode": "transcribed_and_synced"
+                                            }
+                        elif resp.status_code in (429, 503):
+                            await asyncio.sleep(3.0 * (attempt + 1))
+                            continue
+                        else:
+                            print(f"Gemini AI-Sync {mod} error {resp.status_code}: {resp.text[:200]}")
+                            break
+                    except Exception as e_gem:
+                        print(f"Gemini AI-Sync {mod} exception: {e_gem}")
+                        break
+
+        return {"ok": False, "error": "A IA não conseguiu sincronizar este áudio. Tente usar a pista de guia/voz ou marque manualmente com a tecla M."}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+    finally:
+        for p in [audio_path, compressed_mp3]:
+            if p.exists():
+                try:
+                    os.remove(p)
+                except Exception:
+                    pass
