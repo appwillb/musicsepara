@@ -564,3 +564,83 @@ select:focus {
   background: var(--sp-accent) !important;
   color: var(--sp-accent-ink) !important;
 }
+
+
+/* ============================================================================
+   GLOBAL ZERO-GLOW ARCHITECTURAL BUTTON & CONTROL POLISH
+   Ensures zero fluorescent shadows on any screen (Search, Repertoire, Live,
+   Messages, Lyrics, Video Sync, Modals)
+   ============================================================================ */
+button,
+.save-btn,
+.skip-btn,
+.presentation-btn,
+.edit-toggle-btn,
+.rep-add-btn,
+.live-msg-btn,
+.msg-tab,
+.ss-play,
+.pw-btn,
+.lic-btn-activate,
+.lic-btn-copy,
+.tv-cast-primary-btn {
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+.skip-btn.primary,
+.presentation-btn,
+.ss-play,
+.pw-btn,
+.msg-tab.active {
+  background: var(--sp-accent) !important;
+  color: var(--sp-accent-ink) !important;
+  border: 1px solid var(--sp-accent) !important;
+  font-weight: 700 !important;
+}
+.skip-btn.primary:hover,
+.presentation-btn:hover,
+.ss-play:hover,
+.pw-btn:hover {
+  background: var(--sp-accent-hover) !important;
+}
+
+.cancel-btn,
+.skip-btn:not(.primary),
+.live-msg-btn,
+.msg-tab:not(.active) {
+  background: var(--sp-surface-2) !important;
+  color: var(--sp-text) !important;
+  border: 1px solid var(--sp-border) !important;
+}
+.cancel-btn:hover,
+.skip-btn:not(.primary):hover,
+.live-msg-btn:hover,
+.msg-tab:not(.active):hover {
+  background: var(--sp-surface-3) !important;
+  border-color: var(--sp-border-strong) !important;
+}
+
+.lic-badge-pro {
+  background: var(--sp-accent-soft) !important;
+  color: var(--sp-accent) !important;
+  border: 1px solid var(--sp-accent-border) !important;
+  box-shadow: none !important;
+}
+
+.live-song-btn,
+.bloco-card {
+  background: var(--sp-surface-1) !important;
+  border: 1px solid var(--sp-border) !important;
+  box-shadow: none !important;
+}
+.live-song-btn:hover,
+.bloco-card:hover {
+  background: var(--sp-surface-2) !important;
+  border-color: var(--sp-accent-border) !important;
+}
+.live-song-btn.playing,
+.bloco-card.no-telao {
+  border-color: var(--sp-accent) !important;
+  background: var(--sp-accent-soft) !important;
+}

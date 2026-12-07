@@ -328,7 +328,7 @@ async def admin_dashboard_page():
     .brand img {
       height: 38px;
       width: auto;
-      filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.3));
+      filter: drop-shadow(0 0 10px rgba(232, 168, 56, 0.3));
     }
     .brand-title {
       font-size: 1.25rem;
@@ -338,9 +338,9 @@ async def admin_dashboard_page():
     }
     .brand-badge {
       font-size: 0.65rem;
-      background: rgba(0, 240, 255, 0.12);
+      background: rgba(232, 168, 56, 0.12);
       color: var(--cyan);
-      border: 1px solid rgba(0, 240, 255, 0.3);
+      border: 1px solid rgba(232, 168, 56, 0.3);
       padding: 3px 8px;
       border-radius: 999px;
       font-weight: 700;
@@ -376,7 +376,7 @@ async def admin_dashboard_page():
     }
     .stat-card:hover {
       border-color: var(--cyan);
-      box-shadow: 0 4px 20px rgba(0, 240, 255, 0.08);
+      box-shadow: 0 4px 20px rgba(232, 168, 56, 0.08);
     }
     .stat-icon {
       font-size: 2rem;
@@ -487,13 +487,13 @@ async def admin_dashboard_page():
       text-decoration: none;
     }
     .btn-cyan {
-      background: linear-gradient(135deg, #00f0ff, #00a8ff);
+      background: #e8a838;
       color: #030814;
-      box-shadow: 0 4px 18px rgba(0, 240, 255, 0.35);
+      box-shadow: 0 4px 18px rgba(232, 168, 56, 0.35);
       width: 100%;
     }
     .btn-cyan:hover {
-      box-shadow: 0 6px 24px rgba(0, 240, 255, 0.55);
+      box-shadow: 0 6px 24px rgba(232, 168, 56, 0.55);
       transform: translateY(-1px);
     }
     .btn-secondary {
@@ -516,8 +516,8 @@ async def admin_dashboard_page():
 
     /* CARD GERADO */
     .result-box {
-      background: rgba(0, 240, 255, 0.04);
-      border: 1px solid rgba(0, 240, 255, 0.3);
+      background: rgba(232, 168, 56, 0.04);
+      border: 1px solid rgba(232, 168, 56, 0.3);
       border-radius: 12px;
       padding: 18px;
       margin-top: 20px;
@@ -584,7 +584,7 @@ async def admin_dashboard_page():
       display: inline-block;
     }
     .badge-pro { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
-    .badge-time { background: rgba(0, 240, 255, 0.15); color: var(--cyan); border: 1px solid rgba(0, 240, 255, 0.3); }
+    .badge-time { background: rgba(232, 168, 56, 0.15); color: var(--cyan); border: 1px solid rgba(232, 168, 56, 0.3); }
 
     /* AUTH MODAL */
     #authOverlay {
@@ -606,7 +606,7 @@ async def admin_dashboard_page():
       max-width: 400px;
       width: 100%;
       text-align: center;
-      box-shadow: 0 10px 40px rgba(0, 240, 255, 0.15);
+      box-shadow: 0 10px 40px rgba(232, 168, 56, 0.15);
     }
     .auth-card img {
       height: 50px;

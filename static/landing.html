@@ -14,13 +14,13 @@
 
   <style>
     :root {
-      --bg: #07090e;
+      --bg: #0b0c0e;
       --card-bg: rgba(18, 22, 34, 0.75);
       --card-border: rgba(255, 255, 255, 0.08);
-      --card-hover: rgba(0, 240, 255, 0.2);
-      --cyan: #00f0ff;
-      --cyan-glow: rgba(0, 240, 255, 0.35);
-      --purple: #a855f7;
+      --card-hover: rgba(232, 168, 56, 0.2);
+      --cyan: #e8a838;
+      --cyan-glow: rgba(232, 168, 56, 0.35);
+      --purple: #e8a838;
       --gold: #ffd700;
       --green: #10b981;
       --text: #f1f5f9;
@@ -40,8 +40,8 @@
       overflow-x: hidden;
       line-height: 1.6;
       background-image: 
-        radial-gradient(circle at 15% 15%, rgba(0, 240, 255, 0.08) 0%, transparent 40%),
-        radial-gradient(circle at 85% 30%, rgba(168, 85, 247, 0.07) 0%, transparent 45%),
+        radial-gradient(circle at 15% 15%, rgba(232, 168, 56, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 30%, rgba(232, 168, 56, 0.07) 0%, transparent 45%),
         radial-gradient(circle at 50% 80%, rgba(16, 185, 129, 0.06) 0%, transparent 50%);
       background-attachment: fixed;
     }
@@ -97,7 +97,7 @@
     .brand img {
       height: 44px;
       object-fit: contain;
-      filter: drop-shadow(0 2px 10px rgba(0, 240, 255, 0.4));
+      filter: drop-shadow(0 2px 10px rgba(232, 168, 56, 0.4));
     }
 
     .nav-links {
@@ -140,20 +140,20 @@
     }
 
     .btn-primary {
-      background: linear-gradient(135deg, #00f0ff, #0099ff);
-      color: #07090e;
-      box-shadow: 0 4px 20px rgba(0, 240, 255, 0.35);
+      background: #e8a838;
+      color: #0b0c0e;
+      box-shadow: 0 4px 20px rgba(232, 168, 56, 0.35);
     }
 
     .btn-primary:hover {
       transform: translateY(-2px);
-      box-shadow: 0 8px 30px rgba(0, 240, 255, 0.55);
+      box-shadow: 0 8px 30px rgba(232, 168, 56, 0.55);
       filter: brightness(1.1);
     }
 
     .btn-gold {
       background: linear-gradient(135deg, #ffd700, #ff9900);
-      color: #07090e;
+      color: #0b0c0e;
       box-shadow: 0 4px 20px rgba(255, 215, 0, 0.3);
     }
 
@@ -189,15 +189,15 @@
     }
 
     .btn-web-studio {
-      background: rgba(0, 240, 255, 0.08);
+      background: rgba(232, 168, 56, 0.08);
       color: var(--cyan);
-      border: 1px solid rgba(0, 240, 255, 0.3);
+      border: 1px solid rgba(232, 168, 56, 0.3);
     }
 
     .btn-web-studio:hover {
-      background: rgba(0, 240, 255, 0.18);
+      background: rgba(232, 168, 56, 0.18);
       border-color: var(--cyan);
-      box-shadow: 0 0 15px rgba(0, 240, 255, 0.25);
+      box-shadow: 0 0 15px rgba(232, 168, 56, 0.25);
     }
 
     /* HERO SECTION */
@@ -213,14 +213,14 @@
       align-items: center;
       gap: 8px;
       padding: 6px 16px;
-      background: rgba(0, 240, 255, 0.08);
-      border: 1px solid rgba(0, 240, 255, 0.3);
+      background: rgba(232, 168, 56, 0.08);
+      border: 1px solid rgba(232, 168, 56, 0.3);
       border-radius: 50px;
       font-size: 0.85rem;
       font-weight: 700;
       color: var(--cyan);
       margin-bottom: 24px;
-      box-shadow: 0 0 20px rgba(0, 240, 255, 0.15);
+      box-shadow: 0 0 20px rgba(232, 168, 56, 0.15);
     }
 
     .badge-dot {
@@ -248,7 +248,7 @@
     }
 
     .hero-title span {
-      background: linear-gradient(135deg, #00f0ff 0%, #38bdf8 50%, #a855f7 100%);
+      background: #e8a838;
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
@@ -297,10 +297,10 @@
 
     .hero-mockup {
       background: #0d1017;
-      border: 1px solid rgba(0, 240, 255, 0.25);
+      border: 1px solid rgba(232, 168, 56, 0.25);
       border-radius: 20px;
       padding: 16px;
-      box-shadow: 0 20px 80px rgba(0, 0, 0, 0.8), 0 0 60px rgba(0, 240, 255, 0.15);
+      box-shadow: 0 20px 80px rgba(0, 0, 0, 0.8), 0 0 60px rgba(232, 168, 56, 0.15);
       overflow: hidden;
       max-width: 1080px;
       margin: 0 auto;
@@ -464,7 +464,7 @@
     .card:hover {
       border-color: var(--card-hover);
       transform: translateY(-5px);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4), 0 0 30px rgba(0, 240, 255, 0.1);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4), 0 0 30px rgba(232, 168, 56, 0.1);
     }
 
     .card-icon {
@@ -511,7 +511,7 @@
       width: 46px;
       height: 46px;
       background: linear-gradient(135deg, var(--cyan), #0099ff);
-      color: #07090e;
+      color: #0b0c0e;
       border-radius: 12px;
       display: flex;
       align-items: center;
@@ -519,7 +519,7 @@
       font-size: 1.3rem;
       font-weight: 900;
       margin-bottom: 22px;
-      box-shadow: 0 4px 15px rgba(0, 240, 255, 0.4);
+      box-shadow: 0 4px 15px rgba(232, 168, 56, 0.4);
     }
 
     .step-title {
@@ -553,8 +553,8 @@
 
     .pricing-card.featured {
       background: linear-gradient(180deg, rgba(20, 28, 48, 0.95) 0%, rgba(12, 16, 26, 0.95) 100%);
-      border: 2px solid #00f0ff;
-      box-shadow: 0 10px 50px rgba(0, 240, 255, 0.25), 0 0 30px rgba(0, 240, 255, 0.15);
+      border: 2px solid #e8a838;
+      box-shadow: 0 10px 50px rgba(232, 168, 56, 0.25), 0 0 30px rgba(232, 168, 56, 0.15);
       transform: scale(1.05);
       z-index: 2;
     }
@@ -564,15 +564,15 @@
       top: -14px;
       left: 50%;
       transform: translateX(-50%);
-      background: linear-gradient(135deg, #00f0ff, #0088cc);
-      color: #07090e;
+      background: #e8a838;
+      color: #0b0c0e;
       font-size: 0.78rem;
       font-weight: 900;
       text-transform: uppercase;
       padding: 6px 16px;
       border-radius: 30px;
       letter-spacing: 0.8px;
-      box-shadow: 0 4px 15px rgba(0, 240, 255, 0.4);
+      box-shadow: 0 4px 15px rgba(232, 168, 56, 0.4);
       white-space: nowrap;
     }
 
@@ -670,12 +670,12 @@
 
     /* BOTTOM CTA BANNER */
     .cta-banner {
-      background: linear-gradient(135deg, rgba(0, 240, 255, 0.15) 0%, rgba(168, 85, 247, 0.15) 100%);
-      border: 1px solid rgba(0, 240, 255, 0.3);
+      background: linear-gradient(135deg, rgba(232, 168, 56, 0.15) 0%, rgba(232, 168, 56, 0.15) 100%);
+      border: 1px solid rgba(232, 168, 56, 0.3);
       border-radius: 28px;
       padding: 60px 40px;
       text-align: center;
-      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), 0 0 50px rgba(0, 240, 255, 0.1);
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), 0 0 50px rgba(232, 168, 56, 0.1);
       margin: 40px 0 80px;
     }
 
@@ -832,7 +832,7 @@
               </div>
               <div style="display:flex;gap:10px;">
                 <span style="background:rgba(255,215,0,0.15);color:#ffd700;border:1px solid rgba(255,215,0,0.3);padding:4px 12px;border-radius:20px;font-size:0.8rem;font-weight:700;">🖥️ Telão HDMI Conectado</span>
-                <span style="background:rgba(0,240,255,0.15);color:#00f0ff;border:1px solid rgba(0,240,255,0.3);padding:4px 12px;border-radius:20px;font-size:0.8rem;font-weight:700;">👑 Licença Vitalícia Ativa</span>
+                <span style="background:rgba(232, 168, 56,0.15);color:#e8a838;border:1px solid rgba(232, 168, 56,0.3);padding:4px 12px;border-radius:20px;font-size:0.8rem;font-weight:700;">👑 Licença Vitalícia Ativa</span>
               </div>
             </div>
           </div>
@@ -854,7 +854,7 @@
       <div class="grid-3">
         <!-- Feature 1 -->
         <div class="card">
-          <div class="card-icon" style="background: rgba(0, 240, 255, 0.1); color: var(--cyan);">📺</div>
+          <div class="card-icon" style="background: rgba(232, 168, 56, 0.1); color: var(--cyan);">📺</div>
           <h3 class="card-title">Teleprompter de Palco</h3>
           <p class="card-desc">Rolagem automática de alta fluidez com estrofes sincronizadas e fontes de altíssimo contraste, legíveis mesmo de longe sob a luz dos refletores.</p>
         </div>
@@ -875,7 +875,7 @@
 
         <!-- Feature 4 -->
         <div class="card">
-          <div class="card-icon" style="background: rgba(168, 85, 247, 0.1); color: var(--purple);">🔍</div>
+          <div class="card-icon" style="background: rgba(232, 168, 56, 0.1); color: var(--purple);">🔍</div>
           <h3 class="card-title">Busca de Letras Online</h3>
           <p class="card-desc">Encontre qualquer música do Brasil ou internacional com 1 toque. O sistema busca e já formata estrofe por estrofe automaticamente na sua tela.</p>
         </div>
@@ -932,7 +932,7 @@
           <h3 class="card-title">Gravador de Voz HD</h3>
           <p class="card-desc">Capture ensaios, novas ideias melódicas e testes vocais direto do microfone com redução de ruído embutida.</p>
         </div>
-        <div class="card" style="border: 1px dashed rgba(0, 240, 255, 0.3); display: flex; align-items: center; justify-content: center; text-align: center;">
+        <div class="card" style="border: 1px dashed rgba(232, 168, 56, 0.3); display: flex; align-items: center; justify-content: center; text-align: center;">
           <h3 style="color: var(--cyan); margin-bottom: 8px;">Tudo Integrado</h3>
           <p style="color: var(--text-muted); font-size: 0.9rem;">Trabalhe o áudio e as letras no mesmo ambiente de trabalho.</p>
         </div>

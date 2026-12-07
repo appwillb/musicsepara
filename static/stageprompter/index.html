@@ -17,8 +17,8 @@
   <link rel="icon" href="favicon.ico">
   <title>tunemusic • Teleprompter de Show & Áudio Studio</title>
   <link rel="stylesheet" href="fonts/fonts.css">
-  <link rel="stylesheet" href="styles.css?v=20261206-1">
-  <link rel="stylesheet" href="studio_pro.css?v=20261206-2">
+  <link rel="stylesheet" href="styles.css?v=20261207-1">
+  <link rel="stylesheet" href="studio_pro.css?v=20261207-1">
 </head>
 <body>
 
@@ -538,7 +538,7 @@
       <!-- Aba: Agradecimentos -->
       <div id="msgPanelThanks" class="msg-tab-panel text-screen-content">
         <div class="msg-panel-header">
-          <h2 style="color: #00e5ff;">Agradecimentos</h2>
+          <h2 style="color: #e8a838;">Agradecimentos</h2>
           <button class="edit-toggle-btn msg-air-btn" id="airThanksBtn">▶ Colocar no TP</button>
           <button class="edit-toggle-btn" id="editThanksBtn">Editar ✎</button>
           <div class="thanks-size-control"
@@ -1163,7 +1163,7 @@
               </div>
               <div class="vs-font-row" style="margin-top: 8px;" title="Escolha se quer marcar 1 verso por vez, 2 versos ou a estrofe inteira">
                 <span>Frases por tela</span>
-                <select id="vsVersesHighlightSelect" style="background: #10141f; color: #00f0ff; border: 1px solid rgba(0,240,255,0.3); border-radius: 6px; padding: 4px 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer; outline: none;">
+                <select id="vsVersesHighlightSelect" style="background: #10141f; color: #e8a838; border: 1px solid rgba(232, 168, 56,0.3); border-radius: 6px; padding: 4px 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer; outline: none;">
                   <option value="1">1 por vez (frase única)</option>
                   <option value="2">2 por vez (duas frases)</option>
                   <option value="3">3 por vez</option>
@@ -1491,7 +1491,7 @@
           </div>
           <div class="lic-detail-item">
             <span class="ld-label">PLANO CONTRATADO</span>
-            <span id="ldPlan" class="ld-val" style="color: #00f0ff;">-</span>
+            <span id="ldPlan" class="ld-val" style="color: #e8a838;">-</span>
           </div>
           <div class="lic-detail-item">
             <span class="ld-label">VALIDADE</span>
@@ -1570,7 +1570,7 @@
         if (titleIcon) titleIcon.textContent = toolIcons[path] || '🎧';
         if (catBadge) {
           catBadge.textContent = 'ÁUDIO & IA';
-          catBadge.style.color = '#00f0ff';
+          catBadge.style.color = '#e8a838';
         }
 
         // Highlight sidebar button
@@ -1611,14 +1611,14 @@
 
       // 4. Hook and enhance showScreen
       const screenTitles = {
-        'homeScreen': { title: 'Painel Central', icon: '🏠', cat: 'VISÃO GERAL', color: '#00f0ff' },
+        'homeScreen': { title: 'Painel Central', icon: '🏠', cat: 'VISÃO GERAL', color: '#e8a838' },
         'liveShowScreen': { title: 'Teleprompter Ao Vivo', icon: '📺', cat: 'PALCO', color: '#10b981' },
         'repertoireScreen': { title: 'Repertório & Setlists', icon: '📋', cat: 'PALCO', color: '#3b82f6' },
-        'searchScreen': { title: 'Buscar Letras', icon: '🔍', cat: 'PALCO', color: '#00f0ff' },
+        'searchScreen': { title: 'Buscar Letras', icon: '🔍', cat: 'PALCO', color: '#e8a838' },
         'mySongsScreen': { title: 'Minhas Músicas', icon: '📁', cat: 'PALCO', color: '#f59e0b' },
         'messagesScreen': { title: 'Mensagens no Telão', icon: '💬', cat: 'PALCO', color: '#06b6d4' },
         'lyricsScreen': { title: 'Editor de Letra (TP)', icon: '🎤', cat: 'PALCO', color: '#10b981' },
-        'vocalRemoverScreen': { title: 'Separador Vocal', icon: '🎛️', cat: 'ÁUDIO & IA', color: '#00f0ff' }
+        'vocalRemoverScreen': { title: 'Separador Vocal', icon: '🎛️', cat: 'ÁUDIO & IA', color: '#e8a838' }
       };
 
       const originalShowScreen = window.showScreen;
@@ -2307,7 +2307,7 @@
         try {
           await navigator.clipboard.writeText(urlInput.value);
           const fb = document.getElementById('tvCastFeedback');
-          if (fb) { fb.style.color = '#00f0ff'; fb.textContent = '📋 Link do Telão copiado!'; }
+          if (fb) { fb.style.color = '#e8a838'; fb.textContent = '📋 Link do Telão copiado!'; }
         } catch (e) {
           urlInput.select();
           document.execCommand('copy');
