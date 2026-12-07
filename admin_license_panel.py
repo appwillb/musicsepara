@@ -710,9 +710,11 @@ async def admin_dashboard_page():
       </div>
     </div>
 
-    <!-- SELETOR DE MODO (CONTAS 1 PC + 1 CELULAR VS CHAVES ANTIGAS) -->
+    <!-- SELETOR DE MODO (CONTAS | PLANOS MENSAIS | CHAT AO VIVO | CHAVES ANTIGAS) -->
     <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;">
       <button type="button" id="admTabAccounts" class="btn btn-cyan" style="width:auto;padding:10px 18px;" onclick="switchAdminSection('accounts');">Contas de Artistas (1 PC + 1 Celular)</button>
+      <button type="button" id="admTabPlans" class="btn btn-secondary" style="width:auto;padding:10px 18px;" onclick="switchAdminSection('plans');">Planos Mensais (Preços)</button>
+      <button type="button" id="admTabChat" class="btn btn-secondary" style="width:auto;padding:10px 18px;" onclick="switchAdminSection('chat');">Chat Suporte Ao Vivo <span id="admChatUnreadBadge" style="display:none;margin-left:6px;background:#ef4444;color:#fff;padding:1px 7px;border-radius:999px;font-size:0.72rem;">0</span></button>
       <button type="button" id="admTabLegacy" class="btn btn-secondary" style="width:auto;padding:10px 18px;" onclick="switchAdminSection('legacy');">Chaves Seriais Antigas (HWID)</button>
     </div>
 
@@ -878,6 +880,82 @@ async def admin_dashboard_page():
         </div>
       </div>
     </div>
+
+    <!-- SEÇÃO DE GERENCIAMENTO DE PLANOS MENSAIS -->
+    <div id="adminPlansSection" class="grid-layout" style="display:none;">
+      <div class="panel">
+        <div class="panel-header">
+          <h3 class="panel-title" id="planFormTitle">Criar / Editar Plano Mensal</h3>
+          <button type="button" class="btn btn-secondary" style="width:auto;padding:5px 10px;font-size:0.76rem;" onclick="resetPlanForm();">+ Novo Plano</button>
+        </div>
+        <form id="planForm" onsubmit="handleSavePlan(event);">
+          <input type="hidden" id="planId">
+          <div class="form-group">
+            <label class="form-label">Nome do Plano *</label>
+            <input type="text" id="planName" class="form-control" placeholder="Ex: Stage Pro Mensal" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Subtítulo</label>
+            <input type="text" id="planSubtitle" class="form-control" placeholder="Ex: Teleprompter + DAW para cantores e duplas">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="form-group">
+              <label class="form-label">Valor Mensal (R$) *</label>
+              <input type="number" step="0.01" id="planPrice" class="form-control" placeholder="149.00" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Selo / Badge (Opcional)</label>
+              <input type="text" id="planBadge" class="form-control" placeholder="Ex: MAIS ESCOLHIDO">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Benefícios (1 por linha)</label>
+            <textarea id="planFeatures" class="form-control" rows="5" placeholder="tunemusic DAW integrada&#10;Importação Pro Tools (.ptx)&#10;Sincronização IA"></textarea>
+          </div>
+          <div style="display:flex;gap:16px;margin-bottom:14px;font-size:0.84rem;">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="planFeatured"> Destacar no Site</label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="planActive" checked> Plano Ativo no Site</label>
+          </div>
+          <button type="submit" class="btn btn-cyan" style="width:100%;">Salvar Plano Mensal</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h3 class="panel-title">Planos Mensais Publicados no Site</h3>
+          <span style="font-size:0.75rem;color:var(--muted);">Atualização imediata na Landing Page</span>
+        </div>
+        <div id="adminPlansList" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+    </div>
+
+    <!-- SEÇÃO DE CHAT DE SUPORTE AO VIVO (SITE + DESKTOP) -->
+    <div id="adminChatSection" class="grid-layout" style="display:none;grid-template-columns:320px 1fr;">
+      <div class="panel" style="display:flex;flex-direction:column;max-height:600px;">
+        <div class="panel-header">
+          <h3 class="panel-title">Conversas Ao Vivo</h3>
+          <span id="admChatWsStatus" style="font-size:0.72rem;color:#10b981;font-weight:700;">● ONLINE</span>
+        </div>
+        <div id="adminChatSessionsList" style="display:flex;flex-direction:column;gap:8px;overflow-y:auto;flex:1;">
+          <div style="color:var(--muted);font-size:0.82rem;text-align:center;padding:24px;">Nenhuma conversa ainda.</div>
+        </div>
+      </div>
+
+      <div class="panel" style="display:flex;flex-direction:column;height:600px;">
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title" id="admChatActiveTitle">Selecione uma conversa</h3>
+            <div id="admChatActiveSub" style="font-size:0.74rem;color:var(--muted);">Mensagens do Site e do App Desktop chegam aqui em tempo real</div>
+          </div>
+          <button type="button" id="admChatDeleteBtn" class="btn btn-secondary" style="display:none;width:auto;padding:5px 10px;font-size:0.75rem;color:#f87171;" onclick="deleteActiveChatSession();">Apagar</button>
+        </div>
+        <div id="adminChatMessages" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:10px;background:#090b0f;border-radius:8px;margin-bottom:10px;"></div>
+        <form onsubmit="sendAdminChatReply(event);" style="display:flex;gap:8px;">
+          <input type="text" id="adminChatInput" class="form-control" placeholder="Digite sua resposta ao vivo..." autocomplete="off">
+          <button type="submit" class="btn btn-cyan" style="width:auto;padding:0 18px;">Enviar</button>
+        </form>
+      </div>
+    </div>
   </div>
 
   <div id="toast" class="toast">Mensagem copiada para a Área de Transferência!</div>
@@ -908,6 +986,8 @@ async def admin_dashboard_page():
           allLicenses = data.licenses || [];
           renderStatsAndTable();
           loadAccountsAdmin();
+          loadPlansAdmin();
+          initAdminSupportChat();
         } else {
           document.getElementById('authOverlay').style.display = 'flex';
         }
@@ -1174,15 +1254,250 @@ async def admin_dashboard_page():
     }
 
     function switchAdminSection(sec) {
-      const accSec = document.getElementById('adminAccountsSection');
-      const legSec = document.getElementById('adminLegacySection');
-      const bAcc = document.getElementById('admTabAccounts');
-      const bLeg = document.getElementById('admTabLegacy');
-      const isAcc = sec !== 'legacy';
-      if (accSec) accSec.style.display = isAcc ? 'grid' : 'none';
-      if (legSec) legSec.style.display = isAcc ? 'none' : 'grid';
-      if (bAcc) bAcc.className = isAcc ? 'btn btn-cyan' : 'btn btn-secondary';
-      if (bLeg) bLeg.className = !isAcc ? 'btn btn-cyan' : 'btn btn-secondary';
+      const map = {
+        accounts: ['adminAccountsSection', 'admTabAccounts'],
+        plans: ['adminPlansSection', 'admTabPlans'],
+        chat: ['adminChatSection', 'admTabChat'],
+        legacy: ['adminLegacySection', 'admTabLegacy'],
+      };
+      Object.keys(map).forEach((k) => {
+        const el = document.getElementById(map[k][0]);
+        const btn = document.getElementById(map[k][1]);
+        if (el) el.style.display = k === sec ? 'grid' : 'none';
+        if (btn) btn.className = k === sec ? 'btn btn-cyan' : 'btn btn-secondary';
+      });
+      if (sec === 'plans') loadPlansAdmin();
+      if (sec === 'chat') renderAdminChatSessions();
+    }
+
+    // ===== PLANS CRUD =====
+    let adminPlansCache = [];
+    async function loadPlansAdmin() {
+      try {
+        const res = await fetch('/api/admin/plans?secret=' + encodeURIComponent(currentAdminSecret));
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          adminPlansCache = data.plans || [];
+          renderPlansAdmin();
+        }
+      } catch (_) {}
+    }
+
+    function renderPlansAdmin() {
+      const box = document.getElementById('adminPlansList');
+      if (!box) return;
+      if (!adminPlansCache.length) {
+        box.innerHTML = '<div style="color:var(--muted);text-align:center;padding:24px;">Nenhum plano cadastrado.</div>';
+        return;
+      }
+      box.innerHTML = adminPlansCache.map((p) => `
+        <div style="background:#0b0c0e;border:1px solid ${p.featured ? 'rgba(232,168,56,0.5)' : 'rgba(255,255,255,0.08)'};border-radius:10px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+          <div>
+            <div style="font-weight:800;font-size:0.95rem;color:#f4f5f7;">${p.name} ${p.badge ? `<span style="font-size:0.68rem;background:rgba(232,168,56,0.16);color:#e8a838;padding:2px 6px;border-radius:4px;margin-left:6px;">${p.badge}</span>` : ''} ${p.active ? '' : '<span style="color:#f87171;font-size:0.7rem;">(Oculto)</span>'}</div>
+            <div style="font-size:0.86rem;font-weight:800;color:#e8a838;margin-top:3px;">R$ ${Number(p.price_brl || 0).toFixed(2).replace('.', ',')} / mês</div>
+            <div style="font-size:0.74rem;color:var(--muted);margin-top:2px;">${(p.features || []).length} benefícios • ${p.subtitle || ''}</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-secondary" style="width:auto;padding:6px 10px;font-size:0.76rem;" onclick="editPlanAdmin('${p.id}');">Editar</button>
+            <button type="button" class="btn btn-secondary" style="width:auto;padding:6px 10px;font-size:0.76rem;color:#f87171;" onclick="deletePlanAdmin('${p.id}');">Excluir</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function resetPlanForm() {
+      document.getElementById('planId').value = '';
+      document.getElementById('planName').value = '';
+      document.getElementById('planSubtitle').value = '';
+      document.getElementById('planPrice').value = '';
+      document.getElementById('planBadge').value = '';
+      document.getElementById('planFeatures').value = '';
+      document.getElementById('planFeatured').checked = false;
+      document.getElementById('planActive').checked = true;
+      document.getElementById('planFormTitle').textContent = 'Criar Novo Plano Mensal';
+    }
+
+    function editPlanAdmin(id) {
+      const p = adminPlansCache.find((x) => x.id === id);
+      if (!p) return;
+      document.getElementById('planId').value = p.id;
+      document.getElementById('planName').value = p.name || '';
+      document.getElementById('planSubtitle').value = p.subtitle || '';
+      document.getElementById('planPrice').value = p.price_brl != null ? p.price_brl : '';
+      document.getElementById('planBadge').value = p.badge || '';
+      document.getElementById('planFeatures').value = (p.features || []).join('\\n');
+      document.getElementById('planFeatured').checked = !!p.featured;
+      document.getElementById('planActive').checked = p.active !== false;
+      document.getElementById('planFormTitle').textContent = 'Editando: ' + p.name;
+    }
+
+    async function handleSavePlan(e) {
+      e.preventDefault();
+      const payload = {
+        admin_secret: currentAdminSecret,
+        id: document.getElementById('planId').value.trim(),
+        name: document.getElementById('planName').value.trim(),
+        subtitle: document.getElementById('planSubtitle').value.trim(),
+        price_brl: document.getElementById('planPrice').value,
+        badge: document.getElementById('planBadge').value.trim(),
+        features: document.getElementById('planFeatures').value,
+        featured: document.getElementById('planFeatured').checked,
+        active: document.getElementById('planActive').checked,
+      };
+      const res = await fetch('/api/admin/plans', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        adminPlansCache = data.plans || [];
+        renderPlansAdmin();
+        resetPlanForm();
+        showToast('Plano mensal salvo e atualizado no site!');
+      } else {
+        alert(data.detail || 'Erro ao salvar plano.');
+      }
+    }
+
+    async function deletePlanAdmin(id) {
+      if (!confirm('Excluir este plano mensal?')) return;
+      const res = await fetch('/api/admin/plans/' + encodeURIComponent(id) + '?secret=' + encodeURIComponent(currentAdminSecret), { method: 'DELETE' });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        adminPlansCache = data.plans || [];
+        renderPlansAdmin();
+        showToast('Plano removido.');
+      }
+    }
+
+    // ===== REAL-TIME SUPPORT CHAT (ADMIN) =====
+    let adminChatSessions = [];
+    let activeChatSessionId = null;
+    let adminChatWs = null;
+
+    function initAdminSupportChat() {
+      if (adminChatWs && adminChatWs.readyState <= 1) return;
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      adminChatWs = new WebSocket(`${proto}//${location.host}/ws/admin/support?secret=${encodeURIComponent(currentAdminSecret)}`);
+      adminChatWs.onopen = () => {
+        const st = document.getElementById('admChatWsStatus');
+        if (st) { st.textContent = '● ONLINE'; st.style.color = '#10b981'; }
+      };
+      adminChatWs.onclose = () => {
+        const st = document.getElementById('admChatWsStatus');
+        if (st) { st.textContent = '○ RECONECTANDO...'; st.style.color = '#f59e0b'; }
+        setTimeout(() => { if (currentAdminSecret) initAdminSupportChat(); }, 3000);
+      };
+      adminChatWs.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'sessions') {
+            adminChatSessions = msg.sessions || [];
+            renderAdminChatSessions();
+          } else if (msg.type === 'message' && msg.session) {
+            const idx = adminChatSessions.findIndex((s) => s.session_id === msg.session.session_id);
+            if (idx >= 0) adminChatSessions[idx] = msg.session;
+            else adminChatSessions.unshift(msg.session);
+            adminChatSessions.sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0));
+            renderAdminChatSessions();
+            if (activeChatSessionId === msg.session.session_id) {
+              renderActiveChatMessages(msg.session);
+            }
+          }
+        } catch (_) {}
+      };
+    }
+
+    function renderAdminChatSessions() {
+      const list = document.getElementById('adminChatSessionsList');
+      const badge = document.getElementById('admChatUnreadBadge');
+      const totalUnread = adminChatSessions.reduce((acc, s) => acc + (Number(s.unread_admin) || 0), 0);
+      if (badge) {
+        badge.style.display = totalUnread > 0 ? 'inline-block' : 'none';
+        badge.textContent = String(totalUnread);
+      }
+      if (!list) return;
+      if (!adminChatSessions.length) {
+        list.innerHTML = '<div style="color:var(--muted);font-size:0.82rem;text-align:center;padding:24px;">Nenhuma conversa ainda.</div>';
+        return;
+      }
+      list.innerHTML = adminChatSessions.map((s) => {
+        const last = (s.messages || [])[s.messages.length - 1];
+        const active = s.session_id === activeChatSessionId;
+        const srcTag = s.source === 'desktop' ? 'DESKTOP' : 'SITE';
+        return `
+          <div onclick="selectAdminChatSession('${s.session_id}');" style="cursor:pointer;padding:10px 12px;border-radius:8px;background:${active ? 'rgba(232,168,56,0.14)' : '#0b0c0e'};border:1px solid ${active ? '#e8a838' : 'rgba(255,255,255,0.08)'};">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <strong style="font-size:0.84rem;color:#f4f5f7;">${s.name || 'Visitante'}</strong>
+              <span style="font-size:0.65rem;padding:2px 6px;border-radius:4px;background:rgba(255,255,255,0.06);color:#e8a838;">${srcTag}</span>
+            </div>
+            <div style="font-size:0.75rem;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${last ? last.text : ''}</div>
+            ${s.unread_admin > 0 ? `<div style="margin-top:4px;font-size:0.68rem;color:#ef4444;font-weight:800;">● ${s.unread_admin} nova(s)</div>` : ''}
+          </div>`;
+      }).join('');
+    }
+
+    async function selectAdminChatSession(sid) {
+      activeChatSessionId = sid;
+      const sess = adminChatSessions.find((s) => s.session_id === sid);
+      if (sess) {
+        sess.unread_admin = 0;
+        renderAdminChatSessions();
+        renderActiveChatMessages(sess);
+        try {
+          await fetch('/api/admin/support/read/' + encodeURIComponent(sid), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ admin_secret: currentAdminSecret })
+          });
+        } catch (_) {}
+      }
+    }
+
+    function renderActiveChatMessages(sess) {
+      document.getElementById('admChatActiveTitle').textContent = sess.name || 'Visitante';
+      document.getElementById('admChatActiveSub').textContent = `Origem: ${sess.source === 'desktop' ? 'App Desktop tunemusic Pro' : 'Site tunemuic.tech'} • ID: ${sess.session_id}`;
+      document.getElementById('admChatDeleteBtn').style.display = 'inline-block';
+      const box = document.getElementById('adminChatMessages');
+      box.innerHTML = (sess.messages || []).map((m) => {
+        const isAdm = m.sender === 'admin';
+        const timeStr = new Date(m.ts || Date.now()).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        return `
+          <div style="align-self:${isAdm ? 'flex-end' : 'flex-start'};max-width:78%;background:${isAdm ? '#e8a838' : '#181b22'};color:${isAdm ? '#0b0c0e' : '#f4f5f7'};padding:8px 12px;border-radius:10px;font-size:0.84rem;line-height:1.4;">
+            <div>${String(m.text || '').replace(/</g, '&lt;')}</div>
+            <div style="font-size:0.65rem;opacity:0.7;margin-top:3px;text-align:right;">${timeStr}</div>
+          </div>`;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendAdminChatReply(e) {
+      e.preventDefault();
+      const inp = document.getElementById('adminChatInput');
+      const text = (inp.value || '').trim();
+      if (!text || !activeChatSessionId) return;
+      inp.value = '';
+      if (adminChatWs && adminChatWs.readyState === 1) {
+        adminChatWs.send(JSON.stringify({ type: 'reply', session_id: activeChatSessionId, text }));
+      } else {
+        await fetch('/api/admin/support/reply', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ admin_secret: currentAdminSecret, session_id: activeChatSessionId, text })
+        });
+      }
+    }
+
+    async function deleteActiveChatSession() {
+      if (!activeChatSessionId || !confirm('Apagar todo o histórico desta conversa?')) return;
+      await fetch('/api/admin/support/session/' + encodeURIComponent(activeChatSessionId) + '?secret=' + encodeURIComponent(currentAdminSecret), { method: 'DELETE' });
+      adminChatSessions = adminChatSessions.filter((s) => s.session_id !== activeChatSessionId);
+      activeChatSessionId = null;
+      document.getElementById('adminChatMessages').innerHTML = '';
+      document.getElementById('admChatActiveTitle').textContent = 'Selecione uma conversa';
+      document.getElementById('admChatDeleteBtn').style.display = 'none';
+      renderAdminChatSessions();
     }
 
     // Init

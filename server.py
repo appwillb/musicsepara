@@ -79,6 +79,9 @@ from account_engine import (
     authenticate_account,
     validate_active_session,
 )
+from plans_engine import list_plans, upsert_plan, delete_plan
+from chat_engine import support_hub
+from admin_license_panel import ADMIN_SECRET
 
 # =============================================================================
 # 0. CRYPTOGRAPHIC HARDWARE LICENSING & ANTI-PIRACY GATEKEEPER
@@ -92,6 +95,8 @@ async def license_gatekeeper_middleware(request, call_next):
         path.startswith("/api/license")
         or path.startswith("/api/auth")
         or path.startswith("/api/tv")
+        or path.startswith("/api/plans")
+        or path.startswith("/api/support")
         or (path in ("/api/stageprompter/ai-sync", "/api/stageprompter/transcribe") and request.headers.get("x-tunemusic-desktop") == "1")
         or path.startswith("/admin")
         or path.startswith("/api/admin")
@@ -1093,6 +1098,151 @@ async def serve_pwa_sw():
     if sw_path.exists():
         return FileResponse(sw_path, media_type="application/javascript")
     raise HTTPException(status_code=404)
+
+# =============================================================================
+# DYNAMIC MONTHLY PLANS & REAL-TIME SUPPORT CHAT (SITE + DESKTOP <-> ADMIN)
+# =============================================================================
+def _check_admin_secret(secret: str):
+    if (secret or "").strip() != ADMIN_SECRET:
+        raise HTTPException(status_code=401, detail="Acesso administrativo não autorizado.")
+
+
+@app.get("/api/plans")
+async def api_public_plans():
+    return {"ok": True, "plans": list_plans(only_active=True)}
+
+
+@app.get("/api/admin/plans")
+async def api_admin_list_plans(secret: str = ""):
+    _check_admin_secret(secret)
+    return {"ok": True, "plans": list_plans(only_active=False)}
+
+
+@app.post("/api/admin/plans")
+async def api_admin_upsert_plan(payload: Dict[str, Any]):
+    _check_admin_secret(str(payload.get("admin_secret") or ""))
+    plan = upsert_plan(payload)
+    return {"ok": True, "plan": plan, "plans": list_plans(only_active=False)}
+
+
+@app.delete("/api/admin/plans/{plan_id}")
+async def api_admin_delete_plan(plan_id: str, secret: str = ""):
+    _check_admin_secret(secret)
+    delete_plan(plan_id)
+    return {"ok": True, "plans": list_plans(only_active=False)}
+
+
+@app.get("/api/support/session/{session_id}")
+async def api_support_get_session(session_id: str):
+    return {"ok": True, "session": support_hub.get_session(session_id)}
+
+
+@app.post("/api/support/message")
+async def api_support_client_message(payload: Dict[str, Any]):
+    sid = str(payload.get("session_id") or "").strip()
+    text = str(payload.get("text") or "").strip()
+    name = str(payload.get("name") or "").strip()
+    source = str(payload.get("source") or "site").strip()
+    if not sid or not text:
+        raise HTTPException(status_code=400, detail="session_id e text obrigatórios.")
+    res = support_hub.add_message(sid, "client", text, name=name, source=source)
+    if res:
+        await support_hub.broadcast_message(sid, {"type": "message", "session": res["session"], "message": res["message"]})
+    return {"ok": True, **(res or {})}
+
+
+@app.get("/api/admin/support/sessions")
+async def api_admin_support_sessions(secret: str = ""):
+    _check_admin_secret(secret)
+    return {"ok": True, "sessions": support_hub.list_sessions()}
+
+
+@app.post("/api/admin/support/reply")
+async def api_admin_support_reply(payload: Dict[str, Any]):
+    _check_admin_secret(str(payload.get("admin_secret") or ""))
+    sid = str(payload.get("session_id") or "").strip()
+    text = str(payload.get("text") or "").strip()
+    if not sid or not text:
+        raise HTTPException(status_code=400, detail="session_id e text obrigatórios.")
+    res = support_hub.add_message(sid, "admin", text)
+    if res:
+        await support_hub.broadcast_message(sid, {"type": "message", "session": res["session"], "message": res["message"]})
+    return {"ok": True, **(res or {})}
+
+
+@app.post("/api/admin/support/read/{session_id}")
+async def api_admin_support_read(session_id: str, payload: Dict[str, Any]):
+    _check_admin_secret(str(payload.get("admin_secret") or ""))
+    support_hub.mark_read_admin(session_id)
+    return {"ok": True}
+
+
+@app.delete("/api/admin/support/session/{session_id}")
+async def api_admin_support_delete(session_id: str, secret: str = ""):
+    _check_admin_secret(secret)
+    support_hub.delete_session(session_id)
+    return {"ok": True}
+
+
+@app.websocket("/ws/support/{session_id}")
+async def ws_support_client(websocket: WebSocket, session_id: str):
+    await websocket.accept()
+    support_hub.client_sockets.setdefault(session_id, set()).add(websocket)
+    try:
+        await websocket.send_json({"type": "history", "session": support_hub.get_session(session_id)})
+        while True:
+            raw = await websocket.receive_text()
+            try:
+                data = json.loads(raw)
+            except Exception:
+                continue
+            if data.get("type") == "message":
+                text = str(data.get("text") or "").strip()
+                name = str(data.get("name") or "").strip()
+                source = str(data.get("source") or "site").strip()
+                if text:
+                    res = support_hub.add_message(session_id, "client", text, name=name, source=source)
+                    if res:
+                        await support_hub.broadcast_message(
+                            session_id,
+                            {"type": "message", "session": res["session"], "message": res["message"]}
+                        )
+    except WebSocketDisconnect:
+        pass
+    finally:
+        support_hub.client_sockets.get(session_id, set()).discard(websocket)
+
+
+@app.websocket("/ws/admin/support")
+async def ws_support_admin(websocket: WebSocket, secret: str = ""):
+    if (secret or "").strip() != ADMIN_SECRET:
+        await websocket.close(code=4401)
+        return
+    await websocket.accept()
+    support_hub.admin_sockets.add(websocket)
+    try:
+        await websocket.send_json({"type": "sessions", "sessions": support_hub.list_sessions()})
+        while True:
+            raw = await websocket.receive_text()
+            try:
+                data = json.loads(raw)
+            except Exception:
+                continue
+            if data.get("type") == "reply":
+                sid = str(data.get("session_id") or "").strip()
+                text = str(data.get("text") or "").strip()
+                if sid and text:
+                    res = support_hub.add_message(sid, "admin", text)
+                    if res:
+                        await support_hub.broadcast_message(
+                            sid,
+                            {"type": "message", "session": res["session"], "message": res["message"]}
+                        )
+    except WebSocketDisconnect:
+        pass
+    finally:
+        support_hub.admin_sockets.discard(websocket)
+
 
 @app.get("/{full_path:path}")
 async def serve_spa(full_path: str):
