@@ -1470,28 +1470,78 @@ async def ai_sync_lyrics_endpoint(
             except Exception:
                 verses = []
 
+        # Measure exact audio duration using ffmpeg stderr so Gemini never drifts past the real length
+        total_sec = 0.0
+        try:
+            probe = subprocess.run(
+                [FFMPEG_BIN, "-i", str(target_audio)],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+            )
+            m_dur = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", probe.stderr or "")
+            if m_dur:
+                total_sec = int(m_dur.group(1)) * 3600 + int(m_dur.group(2)) * 60 + float(m_dur.group(3))
+        except Exception:
+            total_sec = 0.0
+
+        def _fmt_mmss(sec: float) -> str:
+            m = int(sec // 60)
+            s = sec - m * 60
+            return f"{m:02d}:{s:04.1f}"
+
+        def _parse_ts_to_ms(val) -> Optional[int]:
+            if val is None:
+                return None
+            if isinstance(val, (int, float)):
+                v = float(val)
+                if total_sec > 0 and v <= total_sec + 5 and v < 1000:
+                    return max(0, int(round(v * 1000)))
+                return max(0, int(round(v)))
+            s = str(val).strip()
+            m3 = re.match(r"^(\d+):(\d{1,2}):(\d{1,2}(?:\.\d+)?)$", s)
+            if m3:
+                return int(round((int(m3.group(1)) * 3600 + int(m3.group(2)) * 60 + float(m3.group(3))) * 1000))
+            m2 = re.match(r"^(\d+):(\d{1,2}(?:\.\d+)?)$", s)
+            if m2:
+                return int(round((int(m2.group(1)) * 60 + float(m2.group(2))) * 1000))
+            try:
+                v = float(s.replace(",", "."))
+                if total_sec > 0 and v <= total_sec + 5 and v < 1000:
+                    return max(0, int(round(v * 1000)))
+                return max(0, int(round(v)))
+            except Exception:
+                return None
+
+        dur_hint = (
+            f"ATENÇÃO CRÍTICA: Este áudio tem duração EXATA de {_fmt_mmss(total_sec)} ({total_sec:.1f} segundos). "
+            f"NENHUM timestamp pode ultrapassar {_fmt_mmss(total_sec)}.\n"
+            if total_sec > 0 else ""
+        )
+        max_ms = int(round(total_sec * 1000)) - 300 if total_sec > 2 else None
+
         if verses:
             numbered = "\n\n".join(f"[{i}]\n{v}" for i, v in enumerate(verses))
             prompt = (
                 "Você é um engenheiro de palco especialista em sincronização de teleprompter ao vivo.\n"
-                "Escute o áudio completo com atenção e identifique o instante EXATO (em milissegundos) "
-                "em que o cantor começa a cantar CADA estrofe numerada abaixo.\n"
+                + dur_hint +
+                "Escute o áudio completo segundo a segundo e identifique o instante EXATO no formato MM:SS.d "
+                "(ex: 00:10.5, 01:05.8) em que o cantor começa a cantar CADA estrofe numerada abaixo.\n"
                 "Regras obrigatórias:\n"
-                "1. Antecipe cada marcação em cerca de 400ms (0.4s) para o cantor ler confortavelmente antes de cantar.\n"
-                "2. Os tempos devem ser estritamente crescentes (em ordem cronológica).\n"
+                "1. Antecipe cada marcação em cerca de 0.5s para o cantor ler antes de cantar.\n"
+                "2. Os tempos devem ser estritamente crescentes (em ordem cronológica) e fiéis ao áudio real.\n"
                 "3. Retorne EXATAMENTE um objeto JSON válido neste formato, sem texto extra:\n"
-                '{"items": [{"index": 0, "time_ms": 12400}, {"index": 1, "time_ms": 26800}]}\n'
+                '{"items": [{"index": 0, "time": "00:10.5"}, {"index": 1, "time": "00:26.8"}]}\n'
                 f"4. Inclua todos os {len(verses)} índices de 0 até {len(verses) - 1}.\n\n"
                 "ESTROFES:\n" + numbered
             )
         else:
             prompt = (
-                "Você é um engenheiro de palco especialista em teleprompter ao vivo.\n"
+                "Você é um engenheiro de palco especialista em sincronização de teleprompter ao vivo.\n"
+                + dur_hint +
                 "Escute o áudio completo em português brasileiro, transcreva toda a letra dividida em estrofes "
-                "(2 a 4 linhas por estrofe, separadas por \\n) e informe o instante EXATO (em milissegundos) "
-                "em que cada estrofe começa a ser cantada (com 400ms de antecedência para leitura de palco).\n"
+                "(2 a 4 linhas por estrofe, separadas por \\n) e informe o instante EXATO no formato MM:SS.d "
+                "(ex: 00:10.5, 01:05.8) em que cada estrofe começa a ser cantada (com 0.5s de antecedência).\n"
                 "Retorne EXATAMENTE um objeto JSON válido neste formato, sem texto extra:\n"
-                '{"items": [{"text": "Linha 1\\nLinha 2", "time_ms": 12400}, {"text": "Linha 3\\nLinha 4", "time_ms": 26800}]}'
+                '{"items": [{"text": "Linha 1\\nLinha 2", "time": "00:10.5"}, {"text": "Linha 3\\nLinha 4", "time": "00:26.8"}]}'
             )
 
         with open(target_audio, "rb") as f_aud:
@@ -1539,14 +1589,17 @@ async def ai_sync_lyrics_endpoint(
                                         times = [None] * len(verses)
                                         for it in items:
                                             idx = int(it.get("index", -1))
-                                            tms = it.get("time_ms")
+                                            tms = _parse_ts_to_ms(it.get("time") if it.get("time") is not None else it.get("time_ms"))
                                             if 0 <= idx < len(verses) and tms is not None:
-                                                times[idx] = max(0, int(round(float(tms))))
+                                                if max_ms is not None:
+                                                    tms = min(tms, max_ms)
+                                                times[idx] = max(0, tms)
                                         if any(t is not None for t in times):
                                             return {
                                                 "ok": True,
                                                 "verses": verses,
                                                 "verseTimesMs": times,
+                                                "durationMs": int(round(total_sec * 1000)) if total_sec > 0 else None,
                                                 "model": mod,
                                                 "mode": "aligned"
                                             }
@@ -1555,15 +1608,18 @@ async def ai_sync_lyrics_endpoint(
                                         out_times = []
                                         for it in items:
                                             txt = str(it.get("text", "")).strip()
-                                            tms = it.get("time_ms")
+                                            tms = _parse_ts_to_ms(it.get("time") if it.get("time") is not None else it.get("time_ms"))
                                             if txt:
+                                                if tms is not None and max_ms is not None:
+                                                    tms = min(tms, max_ms)
                                                 out_verses.append(txt)
-                                                out_times.append(max(0, int(round(float(tms)))) if tms is not None else None)
+                                                out_times.append(max(0, tms) if tms is not None else None)
                                         if out_verses:
                                             return {
                                                 "ok": True,
                                                 "verses": out_verses,
                                                 "verseTimesMs": out_times,
+                                                "durationMs": int(round(total_sec * 1000)) if total_sec > 0 else None,
                                                 "model": mod,
                                                 "mode": "transcribed_and_synced"
                                             }
