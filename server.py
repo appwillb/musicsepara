@@ -68,6 +68,9 @@ app.include_router(stageprompter_router)
 from admin_license_panel import router as admin_router
 app.include_router(admin_router)
 
+from studio_ai_engine import router as studio_ai_router
+app.include_router(studio_ai_router)
+
 from license_engine import (
     get_system_hwid,
     load_installed_license,
@@ -97,6 +100,7 @@ async def license_gatekeeper_middleware(request, call_next):
         or path.startswith("/api/tv")
         or path.startswith("/api/plans")
         or path.startswith("/api/support")
+        or path.startswith("/api/studio-ai")
         or (path in ("/api/stageprompter/ai-sync", "/api/stageprompter/transcribe") and request.headers.get("x-tunemusic-desktop") == "1")
         or path.startswith("/admin")
         or path.startswith("/api/admin")

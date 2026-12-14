@@ -5,10 +5,12 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-# Install system audio dependencies and typography fonts
+# Install system audio dependencies, FluidSynth + Studio GM SoundFont, and typography fonts
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     libsndfile1 \
+    fluidsynth \
+    fluid-soundfont-gm \
     fonts-dejavu-core \
     fonts-liberation \
     git \
