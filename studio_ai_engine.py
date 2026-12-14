@@ -41,8 +41,20 @@ def _resolve_ffmpeg() -> str:
     return "ffmpeg"
 
 
+def _resolve_fluidsynth() -> str:
+    env_bin = os.getenv("FLUIDSYNTH_BIN", "").strip()
+    if env_bin:
+        return env_bin
+    fs_dir = BASE_DIR / "data" / "fluidsynth"
+    if fs_dir.exists():
+        for cand in fs_dir.rglob("fluidsynth.exe"):
+            if cand.is_file():
+                return str(cand)
+    return "fluidsynth"
+
+
 FFMPEG_BIN = _resolve_ffmpeg()
-FLUIDSYNTH_BIN = os.getenv("FLUIDSYNTH_BIN", "fluidsynth")
+FLUIDSYNTH_BIN = _resolve_fluidsynth()
 
 SOUNDFONT_CANDIDATES = [
     "/usr/share/sounds/sf2/FluidR3_GM.sf2",
@@ -357,28 +369,30 @@ def _write_vlq(val: int) -> bytes:
     return bytes(buf)
 
 
-def write_standard_midi(notes: List[Dict], midi_path: Path, program: int = 21, bpm: float = 120.0) -> None:
-    """Writes a clean Standard MIDI File (Format 0, 480 PPQ) with zero external MIDI dependencies."""
+def write_standard_midi(notes: List[Dict], midi_path: Path, program: int = 21, bpm: float = 120.0, channel: int = 0) -> None:
+    """Writes a clean Standard MIDI File (Format 0, 480 PPQ) supporting melodic channels (0-15) and GM Drums (channel=9)."""
     ppq = 480
+    ch = max(0, min(15, int(channel)))
     us_per_beat = int(round(60_000_000.0 / max(40.0, bpm)))
     ticks_per_sec = ppq * (bpm / 60.0)
 
     events: List[Tuple[int, int, bytes]] = []
     # Tempo meta event
     events.append((0, 0, b"\xFF\x51\x03" + us_per_beat.to_bytes(3, "big")))
-    # Program change on channel 0
-    events.append((0, 1, bytes([0xC0, max(0, min(127, int(program)))])))
+    # Program change (skip on GM drum channel 9)
+    if ch != 9:
+        events.append((0, 1, bytes([0xC0 | ch, max(0, min(127, int(program)))])))
     # Channel volume = 115, expression = 120
-    events.append((0, 2, bytes([0xB0, 7, 115])))
-    events.append((0, 3, bytes([0xB0, 11, 120])))
+    events.append((0, 2, bytes([0xB0 | ch, 7, 115])))
+    events.append((0, 3, bytes([0xB0 | ch, 11, 120])))
 
     for nt in notes:
         t_on = max(0, int(round(nt["start"] * ticks_per_sec)))
         t_off = max(t_on + 24, int(round(nt["end"] * ticks_per_sec)))
         pitch = max(0, min(127, int(nt["midi"])))
         vel = max(1, min(127, int(nt.get("velocity", 96))))
-        events.append((t_on, 10, bytes([0x90, pitch, vel])))
-        events.append((t_off, 5, bytes([0x80, pitch, 0])))
+        events.append((t_on, 10, bytes([0x90 | ch, pitch, vel])))
+        events.append((t_off, 5, bytes([0x80 | ch, pitch, 0])))
 
     events.sort(key=lambda e: (e[0], e[1]))
 
@@ -830,3 +844,393 @@ async def download_studio_ai_file(filename: str):
         raise HTTPException(status_code=404, detail="Arquivo processado não encontrado.")
     media = "audio/midi" if safe.endswith(".mid") else "audio/wav"
     return FileResponse(str(p), filename=safe, media_type=media)
+
+
+# =============================================================================
+# 4. PRODUTOR DE BANDA IA (VOZ -> 4 PISTAS SEPARADAS: BATERIA, BAIXO, BASE, ARRANJO)
+# =============================================================================
+NOTE_NAMES_SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+
+BAND_STYLES: Dict[str, Dict] = {
+    "sertanejo": {
+        "label": "Sertanejo Universitário",
+        "base_prog": 25,       # Steel Acoustic Guitar
+        "base_label": "Violão Aço",
+        "base_fx": CHANNEL_MIX_PRESETS["violao_guitarra"],
+        "arr_prog": 21,        # Accordion (Sanfona)
+        "arr_label": "Sanfona / Acordeon",
+        "arr_fx": INSTRUMENT_PRESETS["sanfona"]["fx"],
+    },
+    "arrocha": {
+        "label": "Arrocha / Piseiro",
+        "base_prog": 25,       # Steel Guitar
+        "base_label": "Violão / Guitarra Base",
+        "base_fx": CHANNEL_MIX_PRESETS["violao_guitarra"],
+        "arr_prog": 21,        # Accordion / Sanfona
+        "arr_label": "Sanfona / Teclado Arrocha",
+        "arr_fx": INSTRUMENT_PRESETS["sanfona"]["fx"],
+    },
+    "modao": {
+        "label": "Modão / Balada Romântica",
+        "base_prog": 24,       # Nylon Guitar
+        "base_label": "Violão Nylon",
+        "base_fx": INSTRUMENT_PRESETS["violao_nylon"]["fx"],
+        "arr_prog": 21,        # Accordion
+        "arr_label": "Sanfona Romântica",
+        "arr_fx": INSTRUMENT_PRESETS["sanfona"]["fx"],
+    },
+    "pop_balada": {
+        "label": "Pop / Balada Moderna",
+        "base_prog": 0,        # Acoustic Grand Piano
+        "base_label": "Piano de Cauda",
+        "base_fx": INSTRUMENT_PRESETS["piano"]["fx"],
+        "arr_prog": 89,        # Warm Pad
+        "arr_label": "Pad & Strings",
+        "arr_fx": CHANNEL_MIX_PRESETS["sanfona_teclado"],
+    },
+    "worship": {
+        "label": "Worship / Louvor",
+        "base_prog": 0,        # Grand Piano
+        "base_label": "Piano Worship",
+        "base_fx": INSTRUMENT_PRESETS["piano"]["fx"],
+        "arr_prog": 89,        # Warm Pad
+        "arr_label": "Pad Ambiente",
+        "arr_fx": CHANNEL_MIX_PRESETS["sanfona_teclado"],
+    },
+    "rock": {
+        "label": "Pop Rock / Banda",
+        "base_prog": 27,       # Clean/Crunch Electric Guitar
+        "base_label": "Guitarra Base",
+        "base_fx": INSTRUMENT_PRESETS["guitarra_limpa"]["fx"],
+        "arr_prog": 48,        # String Ensemble
+        "arr_label": "Cordas / Arranjo",
+        "arr_fx": CHANNEL_MIX_PRESETS["sanfona_teclado"],
+    },
+}
+
+
+def _build_diatonic_chords(root_pc: int, is_minor: bool) -> List[Dict]:
+    """Returns 6 diatonic triads for the key: [{name, root, tones: [pc1, pc2, pc3], quality}]."""
+    if not is_minor:
+        specs = [(0, "maj"), (2, "min"), (4, "min"), (5, "maj"), (7, "maj"), (9, "min")]
+    else:
+        specs = [(0, "min"), (3, "maj"), (5, "min"), (7, "min"), (8, "maj"), (10, "maj")]
+    chords = []
+    for semi, qual in specs:
+        r = (root_pc + semi) % 12
+        third = (r + (3 if qual == "min" else 4)) % 12
+        fifth = (r + 7) % 12
+        name = NOTE_NAMES_SHARP[r] + ("m" if qual == "min" else "")
+        chords.append({"name": name, "root": r, "tones": [r, third, fifth], "quality": qual})
+    return chords
+
+
+def _analyze_vocal_for_band(wav_path: Path, bpm: float, key_str: str) -> Tuple[List[Dict], List[int], float]:
+    """Analyzes vocal audio bar-by-bar to detect intensity (0=intro/break, 1=verse, 2=chorus) and best chords."""
+    y, sr = sf.read(str(wav_path), dtype="float32")
+    if y.ndim > 1:
+        y = np.mean(y, axis=1)
+    dur_sec = len(y) / float(sr)
+    bar_sec = 4.0 * 60.0 / max(50.0, min(200.0, float(bpm)))
+    num_bars = max(4, int(math.ceil(dur_sec / bar_sec)))
+
+    # Parse key
+    k_clean = (key_str or "D").strip()
+    is_minor = k_clean.endswith("m") or k_clean.lower().endswith("min")
+    root_name = re.sub(r"(?:min|maj|m)$", "", k_clean, flags=re.I).upper()
+    root_pc = NOTE_ROOTS.get(root_name, 2)  # Default D
+    diatonic = _build_diatonic_chords(root_pc, is_minor)
+
+    # Extract sung notes for pitch-class histogram per bar
+    notes, _ = extract_solfejo_notes(wav_path, key_str=key_str, transpose=0)
+
+    # Per-bar vocal RMS energy
+    bar_rms = []
+    for b in range(num_bars):
+        s0 = int(b * bar_sec * sr)
+        s1 = min(len(y), int((b + 1) * bar_sec * sr))
+        seg = y[s0:s1]
+        bar_rms.append(float(np.sqrt(np.mean(seg ** 2))) if len(seg) > 0 else 0.0)
+
+    nonzero = [r for r in bar_rms if r > 1e-4]
+    med_rms = float(np.median(nonzero)) if nonzero else 0.05
+    p75_rms = float(np.percentile(nonzero, 75)) if nonzero else 0.08
+
+    # Default musical fallback progression: I - V - vi - IV (or i - VI - III - VII)
+    fallback_idx = [0, 4, 5, 3] if not is_minor else [0, 4, 1, 5]
+
+    bar_chords: List[Dict] = []
+    bar_energy: List[int] = []
+
+    for b in range(num_bars):
+        t0 = b * bar_sec
+        t1 = (b + 1) * bar_sec
+        r_val = bar_rms[b]
+        if r_val < med_rms * 0.28:
+            energy = 0  # Intro / Instrumental break / Solo
+        elif r_val >= p75_rms * 0.95:
+            energy = 2  # High energy / Chorus
+        else:
+            energy = 1  # Verse / Mid energy
+        bar_energy.append(energy)
+
+        # Accumulate duration-weighted pitch classes sung in this bar
+        pc_weights = np.zeros(12, dtype=np.float64)
+        for nt in notes:
+            ov0 = max(t0, nt["start"])
+            ov1 = min(t1, nt["end"])
+            if ov1 > ov0:
+                pc_weights[nt["midi"] % 12] += (ov1 - ov0)
+
+        if float(np.sum(pc_weights)) < 0.12:
+            # Silent / intro / solo bar -> follow classic musical cycle
+            chosen = diatonic[fallback_idx[b % 4]]
+        else:
+            best_c = diatonic[0]
+            best_score = -1e9
+            prev_root = bar_chords[-1]["root"] if bar_chords else -1
+            for ci, ch in enumerate(diatonic):
+                sc = (
+                    pc_weights[ch["tones"][0]] * 2.4
+                    + pc_weights[ch["tones"][1]] * 1.8
+                    + pc_weights[ch["tones"][2]] * 1.4
+                )
+                # Favor tonic/dominant/subdominant slightly for commercial Brazilian pop/sertanejo feel
+                if ci in (0, 3, 4, 5):
+                    sc += 0.18
+                # Encourage chord movement every 1-2 bars instead of staying stuck forever
+                if prev_root == ch["root"] and b % 2 == 0 and b > 0:
+                    sc -= 0.22
+                if sc > best_score:
+                    best_score = sc
+                    best_c = ch
+            chosen = best_c
+        bar_chords.append(chosen)
+
+    return bar_chords, bar_energy, dur_sec
+
+
+def _generate_band_midis(
+    bar_chords: List[Dict],
+    bar_energy: List[int],
+    bpm: float,
+    style: str,
+) -> Dict[str, List[Dict]]:
+    """Generates musical, humanized MIDI notes for Drums (ch 9), Bass, Harmony Base, and Arrangement Pad/Accordion."""
+    beat = 60.0 / max(50.0, min(200.0, float(bpm)))
+    bar_sec = 4.0 * beat
+    n_bars = len(bar_chords)
+
+    drums: List[Dict] = []
+    bass: List[Dict] = []
+    harmony: List[Dict] = []
+    arr: List[Dict] = []
+
+    def add_drum(t: float, note: int, vel: int, dur: float = 0.12):
+        drums.append({"midi": note, "start": max(0.0, t), "end": max(0.02, t + dur), "velocity": max(20, min(125, vel))})
+
+    def add_note(lst: List[Dict], t: float, note: int, vel: int, dur: float):
+        lst.append({"midi": max(24, min(108, note)), "start": max(0.0, t), "end": max(0.02, t + dur), "velocity": max(20, min(125, vel))})
+
+    for b in range(n_bars):
+        t0 = b * bar_sec
+        ch = bar_chords[b]
+        next_ch = bar_chords[min(n_bars - 1, b + 1)]
+        en = bar_energy[b]
+        prev_en = bar_energy[b - 1] if b > 0 else 0
+        is_fill_bar = (b % 4 == 3) and (b < n_bars - 1)
+        is_section_hit = (b == 0) or (en == 2 and prev_en < 2) or (b % 8 == 0)
+
+        # ---- 1. DRUMS (GM Channel 10: 36=Kick, 38=Snare, 37=Sidestick, 42=CHH, 46=OHH, 49=Crash, 51=Ride, 47/45/43=Toms) ----
+        if is_section_hit and (b > 0 or en > 0):
+            add_drum(t0, 49, 102 if en == 2 else 82, 0.4)
+
+        hat_note = 51 if en == 2 else 42
+        snare_note = 37 if (en == 0 and style in ("modao", "worship", "pop_balada")) else 38
+        vel_boost = 14 if en == 2 else (0 if en == 1 else -14)
+
+        if style == "arrocha":
+            # Syncopated Arrocha / Piseiro kick & snare groove
+            for pos, v in [(0.0, 108), (1.5, 96), (2.0, 104), (3.5, 92)]:
+                add_drum(t0 + pos * beat, 36, v + vel_boost)
+            for pos, v in [(1.0, 98), (2.5, 84), (3.0, 102)]:
+                add_drum(t0 + pos * beat, snare_note, v + vel_boost)
+            for step in range(8):
+                add_drum(t0 + step * 0.5 * beat, 46 if step == 7 else hat_note, (78 if step % 2 == 0 else 58) + vel_boost)
+        elif style in ("sertanejo", "rock"):
+            # Driving Sertanejo Universitário / Pop-Rock groove
+            for pos, v in [(0.0, 108), (1.5, 90), (2.0, 102), (2.5, 86)]:
+                add_drum(t0 + pos * beat, 36, v + vel_boost)
+            for pos, v in [(1.0, 102), (3.0, 106)]:
+                add_drum(t0 + pos * beat, snare_note, v + vel_boost)
+            for step in range(8):
+                add_drum(t0 + step * 0.5 * beat, 46 if (step == 7 and en == 2) else hat_note, (76 if step % 2 == 0 else 56) + vel_boost)
+        else:
+            # Modão / Balada / Worship groove
+            for pos, v in [(0.0, 98), (2.0, 94), (2.5, 78)]:
+                add_drum(t0 + pos * beat, 36, v + vel_boost)
+            for pos, v in [(1.0, 92), (3.0, 96)]:
+                add_drum(t0 + pos * beat, snare_note, v + vel_boost)
+            for step in range(8):
+                add_drum(t0 + step * 0.5 * beat, hat_note, (70 if step % 2 == 0 else 52) + vel_boost)
+
+        if is_fill_bar:
+            # Musical 4-bar tom fill on beat 3.5 -> 4.0
+            add_drum(t0 + 3.25 * beat, 47, 88 + vel_boost)
+            add_drum(t0 + 3.50 * beat, 45, 94 + vel_boost)
+            add_drum(t0 + 3.75 * beat, 43, 100 + vel_boost)
+
+        # ---- 2. ELECTRIC BASS (Root + Fifth + Octave + Passing Note into next chord) ----
+        root_b = 36 + ch["root"]  # C2..B2 range
+        if root_b > 43:
+            root_b -= 12
+        fifth_b = root_b + 7
+        next_root_b = 36 + next_ch["root"]
+        if next_root_b > 43:
+            next_root_b -= 12
+        pass_b = next_root_b - 1 if abs(next_root_b - root_b) > 2 else fifth_b
+
+        if style in ("sertanejo", "arrocha"):
+            add_note(bass, t0 + 0.0 * beat, root_b, 104 + vel_boost // 2, 1.35 * beat)
+            add_note(bass, t0 + 1.5 * beat, fifth_b, 90 + vel_boost // 2, 0.45 * beat)
+            add_note(bass, t0 + 2.0 * beat, root_b, 100 + vel_boost // 2, 1.35 * beat)
+            add_note(bass, t0 + 3.5 * beat, pass_b, 92 + vel_boost // 2, 0.45 * beat)
+        else:
+            add_note(bass, t0 + 0.0 * beat, root_b, 98 + vel_boost // 2, 1.9 * beat)
+            add_note(bass, t0 + 2.0 * beat, fifth_b, 88 + vel_boost // 2, 1.4 * beat)
+            add_note(bass, t0 + 3.5 * beat, pass_b, 86 + vel_boost // 2, 0.45 * beat)
+
+        # ---- 3. HARMONY BASE (Strummed Steel/Nylon Guitar or Piano Voicings) ----
+        voicing = [48 + ch["tones"][0], 48 + ch["tones"][2], 60 + ch["tones"][0], 60 + ch["tones"][1]]
+        if style in ("sertanejo", "arrocha", "modao"):
+            # Authentic strummed acoustic guitar rhythm (beats 1, 2, 2.5, 3.5) with 12ms string spread
+            strums = [(0.0, 92, 0.9), (1.0, 76, 0.45), (1.5, 82, 0.45), (2.0, 88, 0.9), (3.0, 78, 0.45), (3.5, 84, 0.45)]
+            for s_beat, s_vel, s_dur in strums:
+                for si, vnote in enumerate(voicing):
+                    add_note(harmony, t0 + s_beat * beat + si * 0.012, vnote, s_vel + vel_boost // 2, s_dur * beat)
+        else:
+            # Piano / Clean Guitar rhythmic chords
+            for s_beat, s_vel, s_dur in [(0.0, 86, 1.9), (2.0, 82, 1.9)]:
+                for si, vnote in enumerate(voicing):
+                    add_note(harmony, t0 + s_beat * beat + si * 0.010, vnote, s_vel + vel_boost // 2, s_dur * beat)
+
+        # ---- 4. ARRANGEMENT / SANFONA / PAD (Lush harmonic swells + chorus/break fills) ----
+        arr_voicing = [60 + ch["tones"][0], 60 + ch["tones"][1], 60 + ch["tones"][2]]
+        if style in ("sertanejo", "arrocha", "modao"):
+            # Sanfona harmonic bed + melodic sparkle on intro/breaks & chorus
+            if en == 0 or en == 2:
+                for vnote in arr_voicing:
+                    add_note(arr, t0 + 0.0 * beat, vnote, 78 if en == 2 else 72, 1.85 * beat)
+                # Tasteful melodic triad arpeggio fill on beats 2.5..4.0
+                add_note(arr, t0 + 2.0 * beat, arr_voicing[0] + 12, 82, 0.48 * beat)
+                add_note(arr, t0 + 2.5 * beat, arr_voicing[1] + 12, 84, 0.48 * beat)
+                add_note(arr, t0 + 3.0 * beat, arr_voicing[2] + 12, 86, 0.92 * beat)
+            else:
+                for vnote in arr_voicing[:2]:
+                    add_note(arr, t0 + 0.0 * beat, vnote, 62, 3.8 * beat)
+        else:
+            # Lush stereo pad / strings sustaining whole bar
+            for vnote in arr_voicing:
+                add_note(arr, t0 + 0.0 * beat, vnote, 74 if en == 2 else 60, 3.92 * beat)
+
+    return {"drums": drums, "bass": bass, "harmony": harmony, "arr": arr}
+
+
+@router.post("/produce-band")
+async def produce_band_from_vocal(
+    file: UploadFile = File(...),
+    bpm: float = Form(default=93.0),
+    key: str = Form(default="D"),
+    style: str = Form(default="sertanejo"),
+):
+    """Analyzes a vocal track and produces 4 separate, studio-mixed WAV + MIDI stems + full preview mix (100% Free)."""
+    st_cfg = BAND_STYLES.get(style, BAND_STYLES["sertanejo"])
+    uid = uuid.uuid4().hex[:10]
+    ext = Path(file.filename or "voz.mp3").suffix or ".mp3"
+    src_path = UPLOAD_DIR / f"band_src_{uid}{ext}"
+    mono_path = UPLOAD_DIR / f"band_mono_{uid}.wav"
+    clean_vox_path = UPLOAD_DIR / f"band_vox_{uid}.wav"
+    temp_files = [src_path, mono_path, clean_vox_path]
+
+    try:
+        with open(src_path, "wb") as f:
+            f.write(await file.read())
+
+        _decode_to_mono_wav(src_path, mono_path, sr=22050)
+        bar_chords, bar_energy, dur_sec = _analyze_vocal_for_band(mono_path, bpm=bpm, key_str=key)
+        midi_tracks = _generate_band_midis(bar_chords, bar_energy, bpm=bpm, style=style)
+
+        stem_specs = [
+            ("bateria", "Bateria Completa", midi_tracks["drums"], 0, 9, CHANNEL_MIX_PRESETS["bateria"], "bateria"),
+            ("baixo", "Baixo Elétrico", midi_tracks["bass"], 33, 0, CHANNEL_MIX_PRESETS["baixo"], "baixo"),
+            ("base", st_cfg["base_label"], midi_tracks["harmony"], st_cfg["base_prog"], 0, st_cfg["base_fx"], "violao_aco"),
+            ("arranjo", st_cfg["arr_label"], midi_tracks["arr"], st_cfg["arr_prog"], 0, st_cfg["arr_fx"], "sanfona"),
+        ]
+
+        stems_out = []
+        wav_paths_for_mix = []
+
+        for slug, label, notes_list, prog, ch_num, fx_chain, synth_fb in stem_specs:
+            mid_p = OUTPUT_DIR / f"banda_{style}_{slug}_{uid}.mid"
+            raw_p = UPLOAD_DIR / f"banda_raw_{slug}_{uid}.wav"
+            wav_p = OUTPUT_DIR / f"banda_{style}_{slug}_{uid}.wav"
+            temp_files.append(raw_p)
+
+            write_standard_midi(notes_list, mid_p, program=prog, bpm=bpm, channel=ch_num)
+            _render_midi_to_wav(mid_p, raw_p, wav_p, fx_chain, notes=notes_list, instrument=synth_fb)
+            wav_paths_for_mix.append(wav_p)
+            stems_out.append({
+                "id": slug,
+                "label": label,
+                "wav_url": f"/api/studio-ai/file/{wav_p.name}",
+                "midi_url": f"/api/studio-ai/file/{mid_p.name}",
+                "wav_filename": wav_p.name,
+                "midi_filename": mid_p.name,
+            })
+
+        # Create a balanced full preview mix (artist's vocal + all 4 stems!) so user hears the whole band immediately
+        preview_wav = OUTPUT_DIR / f"banda_{style}_preview_mix_{uid}.wav"
+        subprocess.run(
+            [FFMPEG_BIN, "-y", "-i", str(src_path), "-vn", "-af", VOICE_PRESETS["sertanejo_palco"], "-ar", "48000", "-ac", "2", "-c:a", "pcm_s24le", str(clean_vox_path)],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        )
+        if clean_vox_path.exists() and len(wav_paths_for_mix) == 4:
+            mix_cmd = [
+                FFMPEG_BIN, "-y",
+                "-i", str(clean_vox_path),
+                "-i", str(wav_paths_for_mix[0]),
+                "-i", str(wav_paths_for_mix[1]),
+                "-i", str(wav_paths_for_mix[2]),
+                "-i", str(wav_paths_for_mix[3]),
+                "-filter_complex",
+                "[0:a]volume=1.15[v];[1:a]volume=0.82[d];[2:a]volume=0.78[b];[3:a]volume=0.68[h];[4:a]volume=0.58[a];"
+                "[v][d][b][h][a]amix=inputs=5:duration=first:dropout_transition=2:normalize=0,loudnorm=I=-11:TP=-1.0:LRA=7",
+                "-ar", "48000", "-ac", "2", "-c:a", "pcm_s24le",
+                str(preview_wav),
+            ]
+            subprocess.run(mix_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+        chord_summary = " | ".join(c["name"] for c in bar_chords[:16]) + (" ..." if len(bar_chords) > 16 else "")
+
+        return {
+            "ok": True,
+            "style": style,
+            "style_label": st_cfg["label"],
+            "bpm": bpm,
+            "key": key,
+            "bars": len(bar_chords),
+            "duration_sec": round(dur_sec, 2),
+            "chords_preview": chord_summary,
+            "preview_url": f"/api/studio-ai/file/{preview_wav.name}" if preview_wav.exists() else stems_out[0]["wav_url"],
+            "preview_filename": preview_wav.name,
+            "stems": stems_out,
+        }
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+    finally:
+        for p in temp_files:
+            if p.exists():
+                try:
+                    os.remove(p)
+                except Exception:
+                    pass
