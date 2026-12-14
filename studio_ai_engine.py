@@ -31,7 +31,17 @@ OUTPUT_DIR = BASE_DIR / "outputs" / "studio_ai"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-FFMPEG_BIN = os.getenv("FFMPEG_BIN", "ffmpeg")
+def _resolve_ffmpeg() -> str:
+    env_bin = os.getenv("FFMPEG_BIN", "").strip()
+    if env_bin:
+        return env_bin
+    local_win = BASE_DIR / "desktop_app" / "node_modules" / "ffmpeg-static" / "ffmpeg.exe"
+    if local_win.is_file():
+        return str(local_win)
+    return "ffmpeg"
+
+
+FFMPEG_BIN = _resolve_ffmpeg()
 FLUIDSYNTH_BIN = os.getenv("FLUIDSYNTH_BIN", "fluidsynth")
 
 SOUNDFONT_CANDIDATES = [
@@ -388,18 +398,98 @@ def write_standard_midi(notes: List[Dict], midi_path: Path, program: int = 21, b
         f.write(header + track)
 
 
-def _render_midi_to_wav(midi_path: Path, raw_wav: Path, final_wav: Path, fx_chain: str) -> None:
+def _synth_notes_numpy(notes: List[Dict], raw_wav: Path, instrument: str = "sanfona", sr: int = 48000) -> None:
+    """Built-in studio harmonic/Karplus-Strong synthesizer fallback (works 100% locally on Windows without FluidSynth!)."""
+    if not notes:
+        raise RuntimeError("Nenhuma nota para sintetizar.")
+    total_sec = max(n["end"] for n in notes) + 1.2
+    n_samples = int(math.ceil(total_sec * sr))
+    buf = np.zeros(n_samples, dtype=np.float64)
+
+    # Harmonic recipes per instrument (harmonic_index, relative_amp)
+    RECIPES = {
+        "sanfona": [(1, 1.0), (2, 0.72), (3, 0.55), (4, 0.35), (5, 0.25), (6, 0.14)],
+        "guitarra_solo": [(1, 1.0), (2, 0.85), (3, 0.65), (4, 0.45), (5, 0.30), (6, 0.20)],
+        "guitarra_limpa": [(1, 1.0), (2, 0.50), (3, 0.25), (4, 0.12)],
+        "violao_aco": [(1, 1.0), (2, 0.60), (3, 0.38), (4, 0.22), (5, 0.12)],
+        "violao_nylon": [(1, 1.0), (2, 0.42), (3, 0.18), (4, 0.08)],
+        "saxofone": [(1, 1.0), (2, 0.65), (3, 0.50), (4, 0.28), (5, 0.18)],
+        "metais": [(1, 1.0), (2, 0.85), (3, 0.70), (4, 0.50), (5, 0.32), (6, 0.20)],
+        "piano": [(1, 1.0), (2, 0.52), (3, 0.26), (4, 0.14), (5, 0.08)],
+        "violino": [(1, 1.0), (2, 0.60), (3, 0.42), (4, 0.28), (5, 0.18)],
+        "baixo": [(1, 1.0), (2, 0.48), (3, 0.18), (4, 0.06)],
+        "synth_lead": [(1, 1.0), (2, 0.75), (3, 0.55), (4, 0.40), (5, 0.28)],
+    }
+    harmonics = RECIPES.get(instrument, RECIPES["sanfona"])
+    is_plucked = instrument in ("violao_aco", "violao_nylon", "guitarra_limpa", "piano", "baixo")
+    is_overdrive = instrument == "guitarra_solo"
+    is_accordion = instrument == "sanfona"
+
+    for nt in notes:
+        i0 = max(0, int(round(nt["start"] * sr)))
+        dur = max(0.06, (nt["end"] - nt["start"]) + (0.28 if is_plucked else 0.14))
+        n_len = min(n_samples - i0, int(round(dur * sr)))
+        if n_len <= 16:
+            continue
+
+        freq = 440.0 * (2.0 ** ((nt["midi"] - 69) / 12.0))
+        vel = float(nt.get("velocity", 96)) / 127.0
+        t = np.arange(n_len, dtype=np.float64) / float(sr)
+
+        # Gentle expressive vibrato for sustained instruments
+        vib = 0.0 if is_plucked else (0.0045 * np.sin(2.0 * np.pi * 5.2 * t) * np.clip(t / 0.18, 0.0, 1.0))
+        phase = 2.0 * np.pi * freq * (t + np.cumsum(vib) / float(sr))
+
+        wave = np.zeros(n_len, dtype=np.float64)
+        for h_idx, h_amp in harmonics:
+            if freq * h_idx < sr * 0.44:
+                wave += h_amp * np.sin(h_idx * phase)
+                if is_accordion and h_idx <= 3:
+                    # Musette detuned reed pair for authentic sertanejo accordion shimmer!
+                    wave += (h_amp * 0.45) * np.sin(h_idx * phase * 1.0035)
+                    wave += (h_amp * 0.45) * np.sin(h_idx * phase * 0.9965)
+
+        if is_overdrive:
+            # Warm tube overdrive saturation
+            wave = np.tanh(wave * 2.8) * 0.85
+
+        # Musical ADSR envelope
+        atk_s = 0.008 if is_plucked else 0.032
+        rel_s = 0.18 if is_plucked else 0.12
+        atk_n = max(1, min(n_len // 3, int(atk_s * sr)))
+        rel_n = max(1, min(n_len // 2, int(rel_s * sr)))
+        env = np.ones(n_len, dtype=np.float64)
+        env[:atk_n] = np.linspace(0.0, 1.0, atk_n)
+        if is_plucked:
+            env *= np.exp(-t * (2.4 if instrument != "baixo" else 1.8))
+        env[-rel_n:] *= np.linspace(1.0, 0.0, rel_n)
+
+        buf[i0 : i0 + n_len] += wave * env * vel * 0.28
+
+    peak = float(np.max(np.abs(buf)))
+    if peak > 1e-6:
+        buf = buf * (0.88 / peak)
+    stereo = np.column_stack([buf, buf])
+    sf.write(str(raw_wav), stereo, sr, subtype="PCM_24")
+
+
+def _render_midi_to_wav(midi_path: Path, raw_wav: Path, final_wav: Path, fx_chain: str, notes: Optional[List[Dict]] = None, instrument: str = "sanfona") -> None:
     sf2 = _find_soundfont()
+    rendered_with_fs = False
     if sf2:
-        cmd = [
-            FLUIDSYNTH_BIN, "-ni", "-F", str(raw_wav), "-r", "48000", "-g", "0.9",
-            sf2, str(midi_path),
-        ]
-        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        if res.returncode != 0 or not raw_wav.exists() or raw_wav.stat().st_size < 1024:
-            raise RuntimeError("FluidSynth falhou ao renderizar o instrumento: " + res.stderr.decode("utf-8", errors="ignore")[:220])
-    else:
-        raise RuntimeError("SoundFont GM (FluidR3_GM.sf2) não encontrado no servidor. Faça o Redeploy para instalar fluidsynth.")
+        try:
+            cmd = [
+                FLUIDSYNTH_BIN, "-ni", "-F", str(raw_wav), "-r", "48000", "-g", "0.9",
+                sf2, str(midi_path),
+            ]
+            res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            if res.returncode == 0 and raw_wav.exists() and raw_wav.stat().st_size >= 1024:
+                rendered_with_fs = True
+        except Exception:
+            rendered_with_fs = False
+
+    if not rendered_with_fs:
+        _synth_notes_numpy(notes or [], raw_wav, instrument=instrument, sr=48000)
 
     # Apply studio EQ / compression / reverb / loudness via FFmpeg
     cmd_fx = [
@@ -410,7 +500,6 @@ def _render_midi_to_wav(midi_path: Path, raw_wav: Path, final_wav: Path, fx_chai
     ]
     res_fx = subprocess.run(cmd_fx, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if res_fx.returncode != 0 or not final_wav.exists():
-        # Fallback copy raw wav
         import shutil
         shutil.copy2(raw_wav, final_wav)
 
@@ -456,7 +545,7 @@ async def solfejo_to_instrument(
             }
 
         write_standard_midi(notes, mid_path, program=preset["program"], bpm=120.0)
-        _render_midi_to_wav(mid_path, raw_wav, out_wav, preset["fx"])
+        _render_midi_to_wav(mid_path, raw_wav, out_wav, preset["fx"], notes=notes, instrument=instrument)
 
         return {
             "ok": True,
